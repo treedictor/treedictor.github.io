@@ -13,5 +13,6 @@ Forecasting where forests are cleared next. Prototype, not public yet.
 
 ## Local preview
 
-Put the data files (`risk_2023.geojson`, `validation.json`, `meta.json`) into a local `data/` folder (ignored by git)
-and serve the folder, e.g. `python -m http.server 8000`, then open http://localhost:8000.
+The map layer is a PMTiles file (`data/risk_2023.pmtiles`), read by HTTP range requests. Python's `http.server` does
+not support range requests, so for a local preview read the published data instead: serve the folder
+(`python -m http.server 8000`) and open http://localhost:8000/?data=https://treedictor.github.io/data/

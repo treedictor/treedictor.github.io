@@ -1,10 +1,15 @@
 /* Treedictor prototype: map page.
    Data (from the HPC, published to the 'data' branch and copied into data/ at deployment):
-     data/risk_2023.geojson  2 km cells: cls (1 = top 1 %, 2 = 1-5 %, 3 = 5-10 %, 4 = 10-20 %, 5 = rest),
+     data/risk_2023.pmtiles  vector tiles (layer 'risk', zoom 4-10), read by byte ranges (only the visible tiles load);
+                             2 km cells: cls (1 = top 1 %, 2 = 1-5 %, 3 = 5-10 %, 4 = 10-20 %, 5 = rest),
                              pct (risk percentile among cells), n (sample points), obs (points with primary loss 2023),
                              prim (share of points that were primary forest at the start of 2023)
-     data/meta.json          model, data vintage, build date */
+     data/meta.json          model, data vintage, build date
+   Preview without local data: add ?data=https://treedictor.github.io/data/ to the address. */
 (function () {
+  const DATA = new URLSearchParams(location.search).get('data') || new URL('data/', location.href).href;
+  const protocol = new pmtiles.Protocol();
+  maplibregl.addProtocol('pmtiles', protocol.tile);
   const CLASSES = [
     { cls: 1, label: 'Top 1 % of cells', color: '#7f1d1d' },
     { cls: 2, label: '1–5 %', color: '#b91c1c' },
@@ -23,32 +28,34 @@
     style: 'https://tiles.openfreemap.org/styles/positron',
     center: [107.5, -0.3],
     zoom: 5,
+    minZoom: 4.5,                                   // no further out: 2 km cells would shrink below a pixel
+    maxBounds: [[85, -16], [130, 14]],              // keep the view around Sumatra and Kalimantan
     attributionControl: { compact: true }
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
 
   const metaEl = document.getElementById('meta');
-  fetch('data/meta.json').then(r => r.ok ? r.json() : null).then(m => {
+  fetch(DATA + 'meta.json').then(r => r.ok ? r.json() : null).then(m => {
     metaEl.textContent = m ? `Model: ${m.model}. Data up to ${m.data_until}; built ${m.built}.` : 'No data published yet.';
   }).catch(() => { metaEl.textContent = 'No data published yet.'; });
 
   map.on('load', () => {
-    map.addSource('risk', { type: 'geojson', data: 'data/risk_2023.geojson' });
+    map.addSource('risk', { type: 'vector', url: 'pmtiles://' + DATA + 'risk_2023.pmtiles' });
     const color = ['match', ['get', 'cls']];
     CLASSES.forEach(c => color.push(c.cls, c.color));
     color.push('#e7ece4');
     map.addLayer({
-      id: 'risk-fill', type: 'fill', source: 'risk',
+      id: 'risk-fill', type: 'fill', source: 'risk', 'source-layer': 'risk',
       paint: { 'fill-color': color, 'fill-opacity': ['case', ['==', ['get', 'cls'], 5], 0.45, 0.85] }
     });
     // outline of the top classes, so that 2 km cells stay visible when zoomed out (thicker at low zoom)
     map.addLayer({
-      id: 'risk-outline', type: 'line', source: 'risk', filter: ['<=', ['get', 'cls'], 3],
+      id: 'risk-outline', type: 'line', source: 'risk', 'source-layer': 'risk', filter: ['<=', ['get', 'cls'], 3],
       paint: { 'line-color': color, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 2.2, 7, 1, 9, 0.3] }
     });
     map.addLayer({
-      id: 'obs-line', type: 'line', source: 'risk', filter: ['>', ['get', 'obs'], 0],
+      id: 'obs-line', type: 'line', source: 'risk', 'source-layer': 'risk', filter: ['>', ['get', 'obs'], 0],
       layout: { visibility: 'none' }, paint: { 'line-color': '#111111', 'line-width': 1.4 }
     });
 

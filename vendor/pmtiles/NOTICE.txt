@@ -1,0 +1,3 @@
+pmtiles.js 3.2.1 (dist build from the npm package "pmtiles")
+Copyright (c) Protomaps LLC and contributors. Licensed under the BSD 3-Clause License.
+Source and full licence text: https://github.com/protomaps/PMTiles
