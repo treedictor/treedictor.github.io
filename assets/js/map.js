@@ -21,8 +21,8 @@
   const map = new maplibregl.Map({
     container: 'map',
     style: 'https://tiles.openfreemap.org/styles/positron',
-    center: [108.5, -0.5],
-    zoom: 4.6,
+    center: [107.5, -0.3],
+    zoom: 5,
     attributionControl: { compact: true }
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
@@ -41,6 +41,11 @@
     map.addLayer({
       id: 'risk-fill', type: 'fill', source: 'risk',
       paint: { 'fill-color': color, 'fill-opacity': ['case', ['==', ['get', 'cls'], 5], 0.45, 0.85] }
+    });
+    // outline of the top classes, so that 2 km cells stay visible when zoomed out (thicker at low zoom)
+    map.addLayer({
+      id: 'risk-outline', type: 'line', source: 'risk', filter: ['<=', ['get', 'cls'], 3],
+      paint: { 'line-color': color, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 2.2, 7, 1, 9, 0.3] }
     });
     map.addLayer({
       id: 'obs-line', type: 'line', source: 'risk', filter: ['>', ['get', 'obs'], 0],
