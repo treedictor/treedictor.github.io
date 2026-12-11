@@ -1,0 +1,80 @@
+# Treedictor prototype: build and deploy to GitHub Pages.
+# - Site code comes from 'main'; data files from the 'data' branch (overwritten by the HPC on each update, so the
+#   repository history stays small). Without a 'data' branch the site deploys with empty data.
+# - Every HTML page is encrypted with StatiCrypt using the repository secret SITE_PASSWORD (prototype, not public).
+#   Data files (data/*) stay readable by URL, as agreed.
+# - Runs on pushes to main, by hand, and once a day (picks up new data pushed to the 'data' branch).
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '30 2 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out site code
+        uses: actions/checkout@v4
+        with:
+          path: site
+
+      - name: Add data from the 'data' branch
+        run: |
+          mkdir -p site/data
+          if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" data >/dev/null; then
+            git clone --quiet --depth 1 --branch data "https://github.com/${GITHUB_REPOSITORY}.git" data_branch
+            cp -r data_branch/data/. site/data/
+            echo "Data files:"; ls -la site/data
+          else
+            echo "No 'data' branch yet: deploying without data."
+          fi
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Encrypt pages and assemble the site
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: |
+          if [ -z "$SITE_PASSWORD" ]; then echo "Secret SITE_PASSWORD is missing"; exit 1; fi
+          mkdir -p _site
+          cd site
+          rsync -a --exclude '.git' --exclude '.github' --exclude '*.html' --exclude '.staticrypt.json' \
+                --exclude 'README.md' --exclude '.gitignore' ./ ../_site/
+          npx --yes staticrypt@3 *.html -p "$SITE_PASSWORD" --short --remember 30 -d ../_site \
+              --config .staticrypt.json \
+              --template-title "Treedictor (prototype)" \
+              --template-instructions "This prototype is not public yet. Please enter the password." \
+              --template-button "Open"
+          ls -la ../_site
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

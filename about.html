@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Treedictor | About</title>
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="index.html">Tree<span>dictor</span></a>
+    <nav class="site">
+      <a href="index.html">Map</a>
+      <a href="validation.html">Validation</a>
+      <a class="active" href="about.html">About</a>
+    </nav>
+  </header>
+  <div class="banner">Prototype, not public. Content and numbers will change.</div>
+  <main class="page">
+    <h1>About Treedictor</h1>
+    <p>Treedictor forecasts where primary forest in Sumatra and Kalimantan (Indonesia) is likely to be cleared next. The
+      aim is to help governments, buyers and civil society focus monitoring and support where it matters most, before
+      clearing happens.</p>
+
+    <h2>What the map shows</h2>
+    <p>The current prototype shows a backtest for 2023: a model trained on clearing in 2017–2022 ranks forest points by
+      their risk of primary-forest clearing in 2023, using only data available up to 2022. Points are averaged into 2 km
+      cells and grouped by rank (top 1 %, 1–5 %, 5–10 %, 10–20 %, rest). Coverage is limited to the sample of forest
+      points the model was evaluated on; a complete map follows in a later version.</p>
+    <p><strong>Risk is not wrongdoing.</strong> A high-risk cell means that clearing there is more likely than elsewhere,
+      not that anyone has done or will do anything illegal. Much clearing is legal, and forecasts can be wrong.</p>
+
+    <h2>Method in brief</h2>
+    <ul>
+      <li>Outcome: tree-cover loss in a year (Hansen et al.) at a point that was primary forest at the start of that
+        year (primary-forest map after Margono et al. 2014).</li>
+      <li>Model: gradient-boosted decision trees, trained on 2017 up to the year before the forecast year.</li>
+      <li>Inputs: the history of past clearing around each point (from the ForestCast benchmark data), whether the
+        point is primary forest, and 2 km landscape data such as land-use zoning, accessibility, plantations,
+        biophysical conditions and nearby forest loss.</li>
+      <li>Validation: each year is forecast without seeing that year; see the Validation page.</li>
+    </ul>
+
+    <h2>Data sources</h2>
+    <ul>
+      <li>Hansen, M. C. et al. (2013). High-resolution global maps of 21st-century forest cover change. Science 342.
+        Global Forest Change 2000–2024, v1.12 (CC BY 4.0).</li>
+      <li>Margono, B. A. et al. (2014). Primary forest cover loss in Indonesia over 2000–2012. Nature Climate Change 4.</li>
+      <li>ForestCast benchmark dataset (Google DeepMind / Google Research, 2025): change-history inputs.</li>
+      <li>Background map: OpenFreeMap, OpenMapTiles, © OpenStreetMap contributors.</li>
+      <li>Map library: MapLibre GL JS (BSD-3-Clause).</li>
+    </ul>
+
+    <h2>Contact</h2>
+    <p class="note">Prototype under development as part of a PhD research project. Contact details will follow.</p>
+  </main>
+</body>
+</html>

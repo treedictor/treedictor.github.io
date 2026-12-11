@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Treedictor | Validation</title>
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="index.html">Tree<span>dictor</span></a>
+    <nav class="site">
+      <a href="index.html">Map</a>
+      <a class="active" href="validation.html">Validation</a>
+      <a href="about.html">About</a>
+    </nav>
+  </header>
+  <div class="banner">Prototype, not public. All numbers are backtests: each year is forecast with data up to the year before.</div>
+  <main class="page">
+    <h1>How well does it forecast?</h1>
+    <p>Each year, the model is trained on the years before and ranks forest points by their risk of primary-forest clearing.
+      The table shows how much of that year's primary-forest loss fell into the riskiest 5 % and 10 % of points, and the
+      AUC (0.5 = no better than chance, 1 = perfect ranking). For comparison: a model that only uses past clearing
+      nearby. Brackets give 95 % intervals from resampling 7.7 km tiles.</p>
+    <div id="tables">Loading…</div>
+    <p class="note" id="vnote"></p>
+  </main>
+  <script src="assets/js/validation.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+/* Treedictor prototype: map page.
+   Data (from the HPC, published to the 'data' branch and copied into data/ at deployment):
+     data/risk_2023.geojson  2 km cells: cls (1 = top 1 %, 2 = 1-5 %, 3 = 5-10 %, 4 = 10-20 %, 5 = rest),
+                             pct (risk percentile among cells), n (sample points), obs (points with primary loss 2023),
+                             prim (share of points that were primary forest at the start of 2023)
+     data/meta.json          model, data vintage, build date */
+(function () {
+  const CLASSES = [
+    { cls: 1, label: 'Top 1 % of cells', color: '#7f1d1d' },
+    { cls: 2, label: '1–5 %', color: '#b91c1c' },
+    { cls: 3, label: '5–10 %', color: '#ef4444' },
+    { cls: 4, label: '10–20 %', color: '#fca5a5' },
+    { cls: 5, label: 'Lower 80 %', color: '#e7ece4' }
+  ];
+
+  const legend = document.getElementById('legend');
+  legend.innerHTML = CLASSES.map(c =>
+    `<div class="legend-row"><span class="swatch" style="background:${c.color}"></span>${c.label}</div>`).join('') +
+    '<div class="legend-row"><span class="obs-swatch"></span>Observed primary-forest loss 2023</div>';
+
+  const map = new maplibregl.Map({
+    container: 'map',
+    style: 'https://tiles.openfreemap.org/styles/positron',
+    center: [108.5, -0.5],
+    zoom: 4.6,
+    attributionControl: { compact: true }
+  });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
+
+  const metaEl = document.getElementById('meta');
+  fetch('data/meta.json').then(r => r.ok ? r.json() : null).then(m => {
+    metaEl.textContent = m ? `Model: ${m.model}. Data up to ${m.data_until}; built ${m.built}.` : 'No data published yet.';
+  }).catch(() => { metaEl.textContent = 'No data published yet.'; });
+
+  map.on('load', () => {
+    map.addSource('risk', { type: 'geojson', data: 'data/risk_2023.geojson' });
+    const color = ['match', ['get', 'cls']];
+    CLASSES.forEach(c => color.push(c.cls, c.color));
+    color.push('#e7ece4');
+    map.addLayer({
+      id: 'risk-fill', type: 'fill', source: 'risk',
+      paint: { 'fill-color': color, 'fill-opacity': ['case', ['==', ['get', 'cls'], 5], 0.45, 0.85] }
+    });
+    map.addLayer({
+      id: 'obs-line', type: 'line', source: 'risk', filter: ['>', ['get', 'obs'], 0],
+      layout: { visibility: 'none' }, paint: { 'line-color': '#111111', 'line-width': 1.4 }
+    });
+
+    document.getElementById('toggle-obs').addEventListener('change', e => {
+      map.setLayoutProperty('obs-line', 'visibility', e.target.checked ? 'visible' : 'none');
+    });
+
+    map.on('click', 'risk-fill', e => {
+      const p = e.features[0].properties;
+      const c = CLASSES.find(x => x.cls === Number(p.cls));
+      new maplibregl.Popup({ closeButton: true })
+        .setLngLat(e.lngLat)
+        .setHTML(`<strong>${c ? c.label : ''}</strong><br>Risk percentile: ${Number(p.pct).toFixed(1)}<br>` +
+                 `Sample points: ${p.n} (primary forest at start: ${Math.round(100 * Number(p.prim))} %)<br>` +
+                 `Points with primary-forest loss in 2023: ${p.obs}`)
+        .addTo(map);
+    });
+    map.on('mouseenter', 'risk-fill', () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'risk-fill', () => { map.getCanvas().style.cursor = ''; });
+  });
+})();
