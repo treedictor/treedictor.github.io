@@ -176,11 +176,13 @@
     { id: 'palm', label: 'Oil palm concessions', kind: 'vector', layer: 'gfw_oil_palm',
       tiles: GFW + 'gfw_oil_palm/v2025/default/{z}/{x}/{y}.pbf',
       legend: '<span class="swatch" style="background:rgba(133,77,14,.15);border:1.5px dashed #854d0e"></span>GFW compilation',
-      attribution: 'Oil palm concessions: Global Forest Watch compilation (licence: CC BY 4.0 except Indonesia)' + SRC_GNW },
+      attribution: 'Oil palm concessions: Global Forest Watch compilation; Indonesia: Ministry of Forestry 2012, ' +
+                   'view only (not CC BY)' + SRC_GNW },
     { id: 'mills', label: 'Palm oil mills (Universal Mill List)', kind: 'vector', layer: 'gfw_universal_mill_list',
       tiles: GFW + 'gfw_universal_mill_list/v202508/default/{z}/{x}/{y}.pbf',
       legend: '<span class="dot"></span>WRI and partners',
-      attribution: 'Universal Mill List (2025)' + SRC_GNW + ' (CC BY 4.0)' }
+      attribution: 'Universal Mill List: World Resources Institute, Rainforest Alliance, Proforest, Daemeter, Trase, ' +
+                   'Earthworm, Auriga, CIFOR, Transitions, J. Benedict, R. Heilmayr, K. Carlson' + SRC_GNW + ' (CC BY 4.0)' }
   ];
 
   // ---- panel ----
