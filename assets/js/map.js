@@ -161,8 +161,8 @@
       legend: '<span class="swatch" style="background:#14b8a6"></span>Hansen/UMD',
       attribution: 'Tree cover gain: Hansen/UMD/Google/USGS/NASA' + SRC_GNW + ' (CC BY 4.0)' },
     { id: 'loss', label: `Tree cover loss ${LOSS_Y0}–${LOSS_Y1}, by year`, kind: 'raster', tiles: 'gfwdecode://loss/{z}/{x}/{y}',
-      opacity: 0.95, legend: '<span class="gradient"></span><span class="grad-labels"><span>' + LOSS_Y0 +
-      '</span><span>' + Math.round((LOSS_Y0 + LOSS_Y1) / 2) + '</span><span>' + LOSS_Y1 + '</span></span>',
+      opacity: 0.95, legend: '<span class="grad-box"><span class="gradient"></span><span class="grad-labels"><span>' +
+      LOSS_Y0 + '</span><span>' + Math.round((LOSS_Y0 + LOSS_Y1) / 2) + '</span><span>' + LOSS_Y1 + '</span></span></span>',
       attribution: 'Tree cover loss: Hansen/UMD/Google/USGS/NASA' + SRC_GNW + ' (CC BY 4.0)' },
     { id: 'alerts', label: 'Integrated deforestation alerts, last 12 months', kind: 'raster',
       tiles: 'gfwdecode://alerts/{z}/{x}/{y}', opacity: 1,
@@ -205,6 +205,7 @@
     maxBounds: [[85, -16], [130, 14]],              // keep the view around Sumatra and Kalimantan
     attributionControl: { compact: true }
   });
+  window.treedictorMap = map;                       // handle for debugging in the browser console
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
 
@@ -219,6 +220,7 @@
   const CTX_LAYERS = {};
 
   map.on('load', () => {
+
     // context rasters and polygons (below the risk cells)
     CONTEXT.forEach(c => {
       const sid = 'ctx-' + c.id;
@@ -274,8 +276,11 @@
     CTX_LAYERS.mills = ['ctx-mills'];
 
     // focus mask: everything outside mainland Sumatra and Kalimantan in dark grey
-    map.addSource('mask', { type: 'geojson', data: DATA + 'mask_sk.geojson' });
-    map.addLayer({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#1f2937', 'fill-opacity': 0.8 } });
+    // tolerance 0: no per-tile simplification. Simplified rings overlapped at some zooms, and the overlap showed as a
+    // darker line between Sumatra and Kalimantan under the semi-transparent fill (the file is already simplified).
+    map.addSource('mask', { type: 'geojson', data: DATA + 'mask_sk.geojson', tolerance: 0 });
+    map.addLayer({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#1f2937', 'fill-opacity': 0.8,
+                                                                         'fill-antialias': false } });   // no seams between mask pieces
 
     // toggles
     document.getElementById('toggle-risk25').addEventListener('change', e => show(['risk25'], e.target.checked));
