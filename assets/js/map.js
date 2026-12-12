@@ -18,6 +18,20 @@
     { cls: 5, label: 'Lower 80 %', color: '#e7ece4' }
   ];
 
+  // Switchable context layers (raster tiles from the Global Forest Watch / Global Nature Watch data API).
+  // To add one: append an entry; it appears as a checkbox and is drawn below the risk cells.
+  const CONTEXT = [
+    {
+      id: 'tc2000', label: 'Tree cover 2000 (≥ 30 % canopy, Hansen/UMD)',
+      tiles: 'https://tiles.globalforestwatch.org/umd_tree_cover_density_2000/v1.8/tcd_30/{z}/{x}/{y}.png',
+      maxzoom: 12, opacity: 0.55,
+      attribution: 'Tree cover 2000: Hansen/UMD/Google/USGS/NASA, accessed through Global Nature Watch (CC BY 4.0)'
+    }
+  ];
+  const ctxEl = document.getElementById('context-layers');
+  ctxEl.innerHTML = CONTEXT.map(c =>
+    `<label><input type="checkbox" data-ctx="${c.id}"> ${c.label}</label>`).join('');
+
   const legend = document.getElementById('legend');
   legend.innerHTML = CLASSES.map(c =>
     `<div class="legend-row"><span class="swatch" style="background:${c.color}"></span>${c.label}</div>`).join('') +
@@ -41,6 +55,16 @@
   }).catch(() => { metaEl.textContent = 'No data published yet.'; });
 
   map.on('load', () => {
+    CONTEXT.forEach(c => {
+      map.addSource('ctx-' + c.id, { type: 'raster', tiles: [c.tiles], tileSize: 256, maxzoom: c.maxzoom,
+                                    attribution: c.attribution });
+      map.addLayer({ id: 'ctx-' + c.id, type: 'raster', source: 'ctx-' + c.id,
+                     layout: { visibility: 'none' }, paint: { 'raster-opacity': c.opacity } });
+    });
+    ctxEl.querySelectorAll('input[data-ctx]').forEach(el => el.addEventListener('change', e => {
+      map.setLayoutProperty('ctx-' + e.target.dataset.ctx, 'visibility', e.target.checked ? 'visible' : 'none');
+    }));
+
     map.addSource('risk', { type: 'vector', url: 'pmtiles://' + DATA + 'risk_2023.pmtiles' });
     const color = ['match', ['get', 'cls']];
     CLASSES.forEach(c => color.push(c.cls, c.color));

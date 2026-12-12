@@ -48,6 +48,7 @@ nav.site a.active { color: var(--accent); border-bottom: 2px solid var(--accent)
 .swatch { width: 18px; height: 12px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.08); flex: none; }
 .obs-swatch { width: 18px; height: 12px; border: 2px solid #111; border-radius: 3px; background: transparent; flex: none; }
 .panel label { display: flex; align-items: center; gap: 8px; margin-top: 8px; cursor: pointer; }
+.panel h3 { font-size: 0.85rem; margin: 12px 0 0; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em; }
 .meta { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
 .maplibregl-popup-content { font-size: 0.85rem; line-height: 1.4; }
 /* text pages */
