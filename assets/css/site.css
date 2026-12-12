@@ -49,6 +49,12 @@ nav.site a.active { color: var(--accent); border-bottom: 2px solid var(--accent)
 .obs-swatch { width: 18px; height: 12px; border: 2px solid #111; border-radius: 3px; background: transparent; flex: none; }
 .panel label { display: flex; align-items: center; gap: 8px; margin-top: 8px; cursor: pointer; }
 .panel h3 { font-size: 0.85rem; margin: 12px 0 0; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.panel { max-height: calc(100% - 24px); overflow-y: auto; }
+.ctx-legend { display: flex; align-items: center; gap: 6px; margin: 2px 0 0 26px; font-size: 0.78rem; color: var(--muted); flex-wrap: wrap; }
+.gradient { display: inline-block; width: 120px; height: 10px; border-radius: 3px;
+  background: linear-gradient(90deg, #440154, #3b528b, #21918c, #5ec962, #fde725); }
+.grad-labels { display: flex; justify-content: space-between; width: 120px; font-size: 0.72rem; flex-basis: 100%; margin-left: 0; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #111827; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #9ca3af; }
 .meta { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
 .maplibregl-popup-content { font-size: 0.85rem; line-height: 1.4; }
 /* text pages */

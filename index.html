@@ -23,8 +23,10 @@
     <div class="panel">
       <h2>Risk of primary-forest clearing, 2023</h2>
       <p>2 km cells, ranked by the model's predicted risk. Only cells with sample points are shown.</p>
+      <label><input type="checkbox" id="toggle-risk" checked> Show predicted risk</label>
       <div id="legend"></div>
-      <label><input type="checkbox" id="toggle-obs"> Show cells with observed primary-forest loss in 2023</label>
+      <label><input type="checkbox" id="toggle-obs"> Show observed primary-forest loss 2023</label>
+      <div class="ctx-legend"><span class="swatch" style="background:#1d4ed8;outline:2px solid #fff"></span>cells with loss</div>
       <h3>Context layers</h3>
       <div id="context-layers"></div>
       <div class="meta" id="meta">Loading data…</div>
