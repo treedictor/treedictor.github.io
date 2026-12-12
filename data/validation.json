@@ -1,0 +1,159 @@
+{
+ "target": "Primary-forest loss (Hansen loss in a year at points that were primary forest at its start)",
+ "note": "Backtests: each year forecast with a model trained on the years before. One model run; intervals from 1,000 resamples of 7.7 km tiles. 2023 on the points where comparison data exist.",
+ "years": [
+  {
+   "year": 2021,
+   "points": 66111,
+   "positives": 132,
+   "models": {
+    "Treedictor (prototype)": {
+     "auc": [
+      0.9435,
+      0.929,
+      0.9568
+     ],
+     "cap_5": [
+      0.6288,
+      0.4999,
+      0.7408
+     ],
+     "cap_10": [
+      0.8712,
+      0.8043,
+      0.9302
+     ],
+     "cap_tile_5": [
+      0.3561,
+      0.2387,
+      0.4654
+     ]
+    },
+    "Past clearing nearby only": {
+     "auc": [
+      0.8088,
+      0.7579,
+      0.8552
+     ],
+     "cap_5": [
+      0.3182,
+      0.2381,
+      0.4203
+     ],
+     "cap_10": [
+      0.5152,
+      0.4118,
+      0.6072
+     ],
+     "cap_tile_5": [
+      0.2876,
+      0.1607,
+      0.3931
+     ]
+    }
+   }
+  },
+  {
+   "year": 2022,
+   "points": 66703,
+   "positives": 179,
+   "models": {
+    "Treedictor (prototype)": {
+     "auc": [
+      0.9537,
+      0.94,
+      0.9648
+     ],
+     "cap_5": [
+      0.7039,
+      0.6308,
+      0.779
+     ],
+     "cap_10": [
+      0.8715,
+      0.8079,
+      0.9184
+     ],
+     "cap_tile_5": [
+      0.514,
+      0.3872,
+      0.665
+     ]
+    },
+    "Past clearing nearby only": {
+     "auc": [
+      0.8074,
+      0.7628,
+      0.8481
+     ],
+     "cap_5": [
+      0.3352,
+      0.2434,
+      0.4551
+     ],
+     "cap_10": [
+      0.4693,
+      0.365,
+      0.5756
+     ],
+     "cap_tile_5": [
+      0.3073,
+      0.2055,
+      0.435
+     ]
+    }
+   }
+  },
+  {
+   "year": 2023,
+   "points": 63286,
+   "positives": 185,
+   "models": {
+    "Treedictor (prototype)": {
+     "auc": [
+      0.9381,
+      0.9206,
+      0.9555
+     ],
+     "cap_5": [
+      0.6054,
+      0.4932,
+      0.7194
+     ],
+     "cap_10": [
+      0.7892,
+      0.6531,
+      0.8873
+     ],
+     "cap_tile_5": [
+      0.4432,
+      0.3128,
+      0.5689
+     ]
+    },
+    "Past clearing nearby only": {
+     "auc": [
+      0.7757,
+      0.7073,
+      0.8377
+     ],
+     "cap_5": [
+      0.3135,
+      0.2227,
+      0.414
+     ],
+     "cap_10": [
+      0.4432,
+      0.3595,
+      0.548
+     ],
+     "cap_tile_5": [
+      0.2,
+      0.1144,
+      0.3106
+     ]
+    }
+   }
+  }
+ ]
+}
