@@ -24,10 +24,16 @@
       clearing happens.</p>
 
     <h2>What the map shows</h2>
-    <p>The current prototype shows a backtest for 2023: a model trained on clearing in 2017–2022 ranks forest points by
-      their risk of primary-forest clearing in 2023, using only data available up to 2022. Points are averaged into 2 km
-      cells and grouped by rank (top 1 %, 1–5 %, 5–10 %, 10–20 %, rest). Coverage is limited to the sample of forest
-      points the model was evaluated on; a complete map follows in a later version.</p>
+    <p>The main layer is the forecast for 2025: every forest pixel (about 28 m) in mainland Sumatra and Kalimantan,
+      about 730 million pixels, is ranked by its risk of primary-forest clearing in 2025, using only data available up
+      to the end of 2024. The riskiest 10 % of forest is shown in three classes (top 1 %, 1–5 %, 5–10 %). Zoomed out,
+      a class is shown where at least a quarter of the forest reaches it; from zoom level 11 on, every risky pixel is
+      shown.</p>
+    <p>How well did it work? The same model built for 2024 caught 70 % of the primary-forest clearing of 2024 in its
+      riskiest 5 % of forest, and 85 % in its riskiest 10 %. The 2025 forecast caught 69 % and 84 % of the clearing
+      recorded for 2025.</p>
+    <p>A second layer shows an earlier backtest for 2023 at 2 km cells, limited to the sample of forest points the
+      model was first evaluated on.</p>
     <p><strong>Risk is not wrongdoing.</strong> A high-risk cell means that clearing there is more likely than elsewhere,
       not that anyone has done or will do anything illegal. Much clearing is legal, and forecasts can be wrong.</p>
 
@@ -36,9 +42,10 @@
       <li>Outcome: tree-cover loss in a year (Hansen et al.) at a point that was primary forest at the start of that
         year (primary-forest map after Margono et al. 2014).</li>
       <li>Model: gradient-boosted decision trees, trained on 2017 up to the year before the forecast year.</li>
-      <li>Inputs: the history of past clearing around each point (from the ForestCast benchmark data), whether the
-        point is primary forest, and 2 km landscape data such as land-use zoning, accessibility, plantations,
-        biophysical conditions and nearby forest loss.</li>
+      <li>Inputs (2025 map): maps at about 30 m only: past clearing around each pixel (Hansen et al.), primary forest,
+        forest degradation (JRC Tropical Moist Forests), oil-palm plantations and their planting year, fire-related
+        loss, land-use zoning, peat and pulp concessions. (The 2023 backtest also used 2 km landscape data and the
+        ForestCast benchmark data.)</li>
       <li>Validation: each year is forecast without seeing that year; see the Validation page.</li>
     </ul>
 

@@ -186,6 +186,10 @@
   ];
 
   // ---- panel ----
+  const CLASSES25 = [{ label: 'Top 1 % of forest', color: '#7f1d1d' }, { label: '1–5 %', color: '#dc2626' },
+                     { label: '5–10 %', color: '#fca5a5' }];
+  document.getElementById('legend25').innerHTML = CLASSES25.map(c =>
+    `<div class="legend-row"><span class="swatch" style="background:${c.color}"></span>${c.label}</div>`).join('');
   document.getElementById('legend').innerHTML = CLASSES.map(c =>
     `<div class="legend-row"><span class="swatch" style="background:${c.color}"></span>${c.label}</div>`).join('');
   const ctxEl = document.getElementById('context-layers');
@@ -205,8 +209,10 @@
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
 
   const metaEl = document.getElementById('meta');
-  fetch(DATA + 'meta.json').then(r => r.ok ? r.json() : null).then(m => {
-    metaEl.textContent = m ? `Model: ${m.model}. Data up to ${m.data_until}; built ${m.built}.` : 'No data published yet.';
+  fetch(DATA + 'risk_2025_meta.json').then(r => r.ok ? r.json() : null).then(m => {
+    metaEl.textContent = m ? `Model: ${m.model}. Data up to ${m.data_until}; built ${m.built}. Tested on 2024 over all ` +
+      `forest: the riskiest 5 % caught ${Math.round(100 * m.validation_2024_wall_to_wall.top5)} % of primary-forest loss.`
+      : 'No data published yet.';
   }).catch(() => { metaEl.textContent = 'No data published yet.'; });
 
   const show = (ids, on) => ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
@@ -232,7 +238,12 @@
       }
     });
 
-    // own forecast
+    // own forecast 2025: every forest pixel, riskiest 10 % (raster PMTiles, zoom 5-13; stretched beyond)
+    map.addSource('risk25', { type: 'raster', url: 'pmtiles://' + DATA + 'risk_2025.pmtiles', tileSize: 256 });
+    map.addLayer({ id: 'risk25', type: 'raster', source: 'risk25',
+                   paint: { 'raster-resampling': 'nearest', 'raster-opacity': 0.95 } });
+
+    // 2023 backtest at the sample cells
     map.addSource('risk', { type: 'vector', url: 'pmtiles://' + DATA + 'risk_2023.pmtiles' });
     const color = ['match', ['get', 'cls']];
     CLASSES.forEach(c => color.push(c.cls, c.color));
@@ -267,11 +278,13 @@
     map.addLayer({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#1f2937', 'fill-opacity': 0.8 } });
 
     // toggles
+    document.getElementById('toggle-risk25').addEventListener('change', e => show(['risk25'], e.target.checked));
     document.getElementById('toggle-risk').addEventListener('change', e => show(['risk-fill', 'risk-outline'], e.target.checked));
     document.getElementById('toggle-obs').addEventListener('change', e => show(['obs-halo', 'obs-fill', 'obs-line'], e.target.checked));
     ctxEl.querySelectorAll('input[data-ctx]').forEach(el => el.addEventListener('change', e =>
       show(CTX_LAYERS[e.target.dataset.ctx], e.target.checked)));
     // apply boxes ticked or unticked before the map finished loading
+    show(['risk25'], document.getElementById('toggle-risk25').checked);
     show(['risk-fill', 'risk-outline'], document.getElementById('toggle-risk').checked);
     show(['obs-halo', 'obs-fill', 'obs-line'], document.getElementById('toggle-obs').checked);
     ctxEl.querySelectorAll('input[data-ctx]').forEach(el => show(CTX_LAYERS[el.dataset.ctx], el.checked));

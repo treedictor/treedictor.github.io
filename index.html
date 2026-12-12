@@ -17,15 +17,19 @@
       <a href="about.html">About</a>
     </nav>
   </header>
-  <div class="banner">Prototype, not public. The map shows a backtest: the forecast for 2023 made with data up to 2022.</div>
+  <div class="banner">Prototype, not public. The map shows the forecast for 2025, made with data up to 2024; the 2023 backtest can be switched on below.</div>
   <div class="map-wrap">
     <div id="map"></div>
     <div class="panel">
-      <h2>Risk of primary-forest clearing, 2023</h2>
-      <p>2 km cells, ranked by the model's predicted risk. Only cells with sample points are shown.</p>
-      <label><input type="checkbox" id="toggle-risk" checked> Show predicted risk</label>
+      <h2>Risk of primary-forest clearing, 2025</h2>
+      <p>Every forest pixel (28 m) ranked by predicted risk; model trained on data up to 2024. The riskiest 10 % of
+        forest are shown.</p>
+      <label><input type="checkbox" id="toggle-risk25" checked> Show predicted risk 2025</label>
+      <div id="legend25"></div>
+      <h3>2023 backtest</h3>
+      <label><input type="checkbox" id="toggle-risk"> Sample cells (2 km), forecast for 2023</label>
       <div id="legend"></div>
-      <label><input type="checkbox" id="toggle-obs"> Show observed primary-forest loss 2023</label>
+      <label><input type="checkbox" id="toggle-obs"> Observed primary-forest loss 2023</label>
       <div class="ctx-legend"><span class="swatch" style="background:#1d4ed8;outline:2px solid #fff"></span>cells with loss</div>
       <h3>Context layers</h3>
       <div id="context-layers"></div>
