@@ -99,3 +99,18 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
            margin: 10px; box-shadow: none; }
 }
 #targets td.num, #targets th.num { white-space: nowrap; }
+/* mills page */
+main.page.wide { max-width: 1180px; }
+.callout.warn { border-left-color: #d97706; background: #fffbf0; }
+.callout ul { margin: 6px 0 2px; padding-left: 20px; }
+.callout li { margin: 4px 0; }
+.table-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 14px 0 6px; }
+.table-tools input, .table-tools select { font: inherit; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface); }
+.table-tools input { flex: 1 1 280px; }
+.table-scroll { overflow-x: auto; }
+table.sortable th { cursor: pointer; user-select: none; vertical-align: bottom; }
+table.sortable th.num { min-width: 92px; }
+table.sortable th::after { content: attr(data-dir); font-size: 0.7em; margin-left: 4px; color: var(--accent); }
+table.sortable th.sorted { color: var(--ink); }
+td.strong { font-weight: 600; }

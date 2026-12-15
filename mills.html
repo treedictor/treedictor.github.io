@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Treedictor | Mills</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="index.html">Tree<span>dictor</span></a>
+    <nav class="site">
+      <a href="index.html">Map</a>
+      <a class="active" href="mills.html">Mills</a>
+      <a href="validation.html">Validation</a>
+      <a href="about.html">About</a>
+    </nav>
+  </header>
+  <div class="banner">Prototype, not public. Figures come from the 2025 forecast, made with data up to 2024.</div>
+  <main class="page wide">
+    <h1>Palm oil mills by expected forest clearing, 2025</h1>
+    <p>For each palm oil mill on mainland Sumatra and Kalimantan, the table adds up the primary-forest clearing the 2025
+      forecast expected within 50 km of the mill, next to the clearing actually recorded in 2025 and in 2022–2024.
+      Where several mills lie within 50 km of the same land, that land is split among them, the closer mill taking the
+      larger part, so no hectare is counted twice. The 50 km radius is a common proxy for a mill's sourcing area:
+      fresh fruit bunches must reach the mill within a day or two of harvest. Click a column to sort, or a mill to see
+      it on the map.</p>
+
+    <div class="callout warn">
+      <h3>Please read before using this list</h3>
+      <ul>
+        <li><strong>Risk is not wrongdoing.</strong> A high figure means that clearing near the mill is more likely
+          than elsewhere. It does not mean that the mill, its owner or its suppliers have cleared forest, will do so,
+          or have broken any law or commitment. Much clearing is legal, and forecasts can be wrong.</li>
+        <li><strong>The area is a circle, not a supply base.</strong> The figures cover all land within 50 km, whoever
+          owns or uses it. A mill's actual suppliers may lie elsewhere, and the clearing may have nothing to do with
+          oil palm.</li>
+        <li><strong>The mill list is from 2022</strong> (Universal Mill List, June 2022). Mills opened, closed, moved or
+          sold since then are not reflected; names and owners may be out of date.</li>
+        <li>Primary forest only; observed loss from satellite data (Hansen et al.), which also records some natural
+          damage such as landslides.</li>
+      </ul>
+    </div>
+
+    <div class="table-tools">
+      <input type="search" id="q" placeholder="Search mill, company, group or province" aria-label="Search">
+      <select id="prov" aria-label="Province"><option value="">All provinces</option></select>
+      <span class="note" id="count"></span>
+    </div>
+    <div class="table-scroll">
+      <table id="mills" class="sortable">
+        <thead><tr>
+          <th data-k="rank" class="num">#</th>
+          <th data-k="name">Mill</th>
+          <th data-k="group">Group / company</th>
+          <th data-k="province">Province</th>
+          <th data-k="rspo">RSPO</th>
+          <th data-k="exp_ha" class="num">Expected clearing 2025 (ha)</th>
+          <th data-k="real_ha" class="num">Recorded clearing 2025 (ha)</th>
+          <th data-k="back_ha" class="num">Clearing 2022–2024 (ha)</th>
+          <th data-k="prim_ha" class="num">Primary forest left (ha)</th>
+        </tr></thead>
+        <tbody><tr><td colspan="9">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note" id="mnote"></p>
+  </main>
+  <script src="assets/js/mills.js"></script>
+</body>
+</html>

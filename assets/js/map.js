@@ -8,7 +8,7 @@
      data/caught_2025_meta.json  shares caught and missed
      data/mask_sk.geojson        world minus mainland Sumatra and Kalimantan (focus mask, Claude_224)
      data/exposure_2025.pmtiles  raster tiles of expected primary-forest loss 2025 per km2 (Claude_245, zoom 5-10)
-     data/mills_exposure_2025.geojson / _meta.json  mills with expected / observed / past loss within 25 km, share of
+     data/mills_exposure_2025.geojson / _meta.json  mills with expected / observed / past loss within 50 km, share of
                                  cells split among nearby mills by 1/distance (Claude_244 'shared'; Claude_245)
    The 2023 backtest at 2 km sample cells was removed on 2026-12-15 (Anton's request); a 2027 forecast follows.
    Context layers: Global Forest Watch / Global Nature Watch tile caches (data-api.globalforestwatch.org). Some GFW
@@ -290,7 +290,7 @@
                             'circle-color': '#111827', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.2 } });
     CTX_LAYERS.mills = ['ctx-mills'];
 
-    // mill exposure: expected loss per km2 (raster) and mills coloured by expected loss within 25 km
+    // mill exposure: expected loss per km2 (raster) and mills coloured by expected loss within 50 km
     map.addSource('heat25', { type: 'raster', url: 'pmtiles://' + DATA + 'exposure_2025.pmtiles', tileSize: 256 });
     map.addLayer({ id: 'heat25', type: 'raster', source: 'heat25', layout: { visibility: 'none' },
                    paint: { 'raster-resampling': 'linear', 'raster-opacity': 0.9 } }, 'ctx-mills');
@@ -337,9 +337,10 @@
       const ha = v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 });
       if (f.layer.id === 'millexp') {
         html = `<strong>${esc(p.name)}</strong><br>Company: ${esc(p.company)}<br>RSPO: ${esc(p.rspo)}<br>` +
-               `Within 25 km (shared with nearby mills):<br>expected clearing 2025: ${ha(p.exp_ha)} ha<br>` +
+               `Within 50 km (shared with nearby mills):<br>expected clearing 2025: ${ha(p.exp_ha)} ha<br>` +
                `recorded clearing 2025: ${ha(p.real_ha)} ha<br>clearing 2022–2024: ${ha(p.back_ha)} ha<br>` +
-               `primary forest end of 2024: ${ha(p.prim_ha)} ha<br><span class="ci">Primary forest only; Universal Mill List</span>`;
+               `primary forest end of 2024: ${ha(p.prim_ha)} ha<br><a href="mills.html">All mills ranked</a>` +
+               `<br><span class="ci">Primary forest only; risk is not wrongdoing; Universal Mill List 2022</span>`;
       } else if (f.layer.id === 'ctx-mills') {
         html = `<strong>${esc(p.mill_name)}</strong><br>Company: ${esc(p.parent_com)}<br>RSPO: ${esc(p.rspo_statu)}<br>` +
                `${esc(p.district)}, ${esc(p.province)}<br><span class="ci">Universal Mill List</span>`;
@@ -349,6 +350,21 @@
       }
       new maplibregl.Popup({ closeButton: true }).setLngLat(e.lngLat).setHTML(html).addTo(map);
     });
+    // deep link from the mills page: index.html?mill=<uml_id> zooms to the mill and opens its popup
+    const millId = new URLSearchParams(location.search).get('mill');
+    if (millId) fetch(DATA + 'mills_exposure_2025.geojson').then(r => r.json()).then(g => {
+      const f = g.features.find(x => x.properties.uml_id === millId);
+      if (!f) return;
+      document.getElementById('toggle-millexp').checked = true;
+      document.getElementById('toggle-heat').checked = true;
+      show(['millexp', 'heat25'], true);
+      map.jumpTo({ center: f.geometry.coordinates, zoom: 10 });
+      const p = f.properties;
+      new maplibregl.Popup({ closeButton: true }).setLngLat(f.geometry.coordinates).setHTML(
+        `<strong>${esc(p.name)}</strong><br>Company: ${esc(p.company)}<br>Within 50 km (shared with nearby mills):<br>` +
+        `expected clearing 2025: ${Math.round(p.exp_ha).toLocaleString()} ha<br>recorded clearing 2025: ` +
+        `${Math.round(p.real_ha).toLocaleString()} ha<br><span class="ci">Risk is not wrongdoing</span>`).addTo(map);
+    }).catch(() => {});
     map.on('mousemove', e => {
       const layers = CLICK.filter(id => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
       map.getCanvas().style.cursor = layers.length && map.queryRenderedFeatures(e.point, { layers }).length ? 'pointer' : '';
