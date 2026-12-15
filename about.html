@@ -32,8 +32,10 @@
     <p>How well did it work? The same model built for 2024 caught 70 % of the primary-forest clearing of 2024 in its
       riskiest 5 % of forest, and 85 % in its riskiest 10 %. The 2025 forecast caught 69 % and 84 % of the clearing
       recorded for 2025.</p>
-    <p>A second layer shows an earlier backtest for 2023 at 2 km cells, limited to the sample of forest points the
-      model was first evaluated on.</p>
+    <p>A second layer shows the primary-forest clearing that was actually recorded for 2025, coloured by whether the
+      forecast had placed it in the riskiest 5 % of forest, in the riskiest 5–10 %, or outside the riskiest 10 %
+      (missed). A forecast for 2027, using data up to December 2026 including the latest deforestation alerts, will be
+      added in January 2027.</p>
     <p><strong>Risk is not wrongdoing.</strong> A high-risk cell means that clearing there is more likely than elsewhere,
       not that anyone has done or will do anything illegal. Much clearing is legal, and forecasts can be wrong.</p>
 
@@ -44,15 +46,17 @@
       <li>Model: gradient-boosted decision trees, trained on 2017 up to the year before the forecast year.</li>
       <li>Inputs (2025 map): maps at about 30 m only: past clearing around each pixel (Hansen et al.), primary forest,
         forest degradation (JRC Tropical Moist Forests), oil-palm plantations and their planting year, fire-related
-        loss, land-use zoning, peat and pulp concessions. (The 2023 backtest also used 2 km landscape data and the
-        ForestCast benchmark data.)</li>
+        loss, land-use zoning, peat and pulp concessions. (The earlier backtests at sample points also used 2 km
+        landscape data and the ForestCast benchmark data.)</li>
       <li>Validation: each year is forecast without seeing that year; see the Validation page.</li>
     </ul>
 
     <h2>Data sources</h2>
     <ul>
       <li>Hansen, M. C. et al. (2013). High-resolution global maps of 21st-century forest cover change. Science 342.
-        Global Forest Change 2000–2024, v1.12 (CC BY 4.0).</li>
+        Global Forest Change 2000–2024, v1.12 (model inputs), and 2000–2025, v1.13 (observed loss 2025) (CC BY 4.0).</li>
+      <li>Forest Foresight (WWF Netherlands and partners): forecasts issued May and July 2025, used only for the
+        comparison on the Validation page; no Forest Foresight data are shown.</li>
       <li>Margono, B. A. et al. (2014). Primary forest cover loss in Indonesia over 2000–2012. Nature Climate Change 4.</li>
       <li>ForestCast benchmark dataset (Google DeepMind / Google Research, 2025): change-history inputs.</li>
       <li>Context layers, all accessed through Global Nature Watch (Global Forest Watch data API):

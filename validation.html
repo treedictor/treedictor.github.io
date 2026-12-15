@@ -16,13 +16,51 @@
       <a href="about.html">About</a>
     </nav>
   </header>
-  <div class="banner">Prototype, not public. All numbers are backtests: each year is forecast with data up to the year before.</div>
+  <div class="banner">Prototype, not public. Every number on this page is a test on a year the model had not seen.</div>
   <main class="page">
     <h1>How well does it forecast?</h1>
-    <p>Each year, the model is trained on the years before and ranks forest points by their risk of primary-forest clearing.
-      The table shows how much of that year's primary-forest loss fell into the riskiest 5 % and 10 % of points, and the
-      AUC (0.5 = no better than chance, 1 = perfect ranking). For comparison: a model that only uses past clearing
-      nearby. Brackets give 95 % intervals from resampling 7.7 km tiles.</p>
+
+    <h2>2025: a real forecast, checked against what happened</h2>
+    <p>The 2025 forecast was made with data up to the end of 2024. Once the tree-cover loss data for 2025 came out, we
+      checked where the primary-forest clearing of 2025 actually happened, over all of the roughly 730 million forest
+      pixels (28 m) of mainland Sumatra and Kalimantan.</p>
+    <div class="kpis" id="kpis"></div>
+    <p>The curve shows how much of the 2025 clearing fell into the riskiest share of forest. A ranking that ignores risk
+      would follow the dashed diagonal; the further a curve bends up to the left, the better the ranking. Hover to read
+      values.</p>
+    <div class="chart-wrap" id="chart">Loading…</div>
+    <div class="chart-legend" id="chart-legend"></div>
+    <p class="note" id="chart-note"></p>
+
+    <div class="callout">
+      <h3>Different tools for different questions</h3>
+      <p>Forest Foresight (WWF Netherlands and partners) is the best-known operational forecast for this region and the
+        natural point of comparison. It is built for a different job: it predicts <em>deforestation alerts of any kind
+        of forest loss</em> in the next six months, at about 450 m, and is updated monthly with the latest alerts.
+        Treedictor predicts <em>clearing of primary forest</em> over a year, at 28 m. Scored on Treedictor's target,
+        Treedictor ranks better; scored on Forest Foresight's target, Forest Foresight ranks better. The comparison shows
+        that the two tools answer different questions, not that either one is poor. (Treedictor deliberately ranks
+        plantations and regrowing land low, where much of all tree-cover loss happens; on that target it therefore
+        scores below chance.)</p>
+      <div id="targets"></div>
+      <p class="note">Forest Foresight issued in May 2025 already knew the alerts of January–April 2025; Treedictor used
+        only data up to the end of 2024. Brackets: 95 % intervals from resampling 1024 × 1024 pixel blocks.</p>
+    </div>
+
+    <h2>How fresh must the data be?</h2>
+    <div class="placeholder">
+      <p><strong>Study in progress, results to follow.</strong></p>
+      <p>The main input maps (annual tree-cover loss, forest degradation) come out several months after the year ends,
+        while deforestation alerts arrive within weeks. We test how much forecast quality is lost by working with
+        older maps, and how much the latest alerts win back, by re-running past forecasts with exactly the data
+        versions that were public on each date. The answer sets how often Treedictor is updated.</p>
+    </div>
+
+    <h2>Earlier backtests at sample points, 2021–2023</h2>
+    <p>Before the wall-to-wall forecast, the model was tested on a sample of forest points. Each year was forecast with a
+      model trained on the years before. The table shows how much of that year's primary-forest loss fell into the
+      riskiest 5 % and 10 % of points, and the AUC (0.5 = no better than chance, 1 = perfect ranking). For comparison: a
+      model that only uses past clearing nearby. Brackets give 95 % intervals from resampling 7.7 km tiles.</p>
     <div id="tables">Loading…</div>
     <p class="note" id="vnote"></p>
   </main>

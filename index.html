@@ -17,7 +17,7 @@
       <a href="about.html">About</a>
     </nav>
   </header>
-  <div class="banner">Prototype, not public. The map shows the forecast for 2025, made with data up to 2024; the 2023 backtest can be switched on below.</div>
+  <div class="banner">Prototype, not public. The map shows the forecast for 2025, made with data up to 2024, and what it caught and missed.</div>
   <div class="map-wrap">
     <div id="map"></div>
     <div class="panel">
@@ -26,11 +26,15 @@
         forest are shown.</p>
       <label><input type="checkbox" id="toggle-risk25" checked> Show predicted risk 2025</label>
       <div id="legend25"></div>
-      <h3>2023 backtest</h3>
-      <label><input type="checkbox" id="toggle-risk"> Sample cells (2 km), forecast for 2023</label>
-      <div id="legend"></div>
-      <label><input type="checkbox" id="toggle-obs"> Observed primary-forest loss 2023</label>
-      <div class="ctx-legend"><span class="swatch" style="background:#1d4ed8;outline:2px solid #fff"></span>cells with loss</div>
+      <h3>2025: caught and missed</h3>
+      <p id="caught-text">Primary-forest loss recorded for 2025, coloured by where the 2025 forecast had ranked it.</p>
+      <label><input type="checkbox" id="toggle-caught"> Show observed loss 2025</label>
+      <div id="legend-caught"></div>
+      <h3>Forecast 2027</h3>
+      <label class="disabled"><input type="checkbox" id="toggle-risk27" disabled> Predicted risk 2027
+        <span class="tag">coming soon</span></label>
+      <p class="small">To be issued in January 2027, with data up to December 2026, including the latest deforestation
+        alerts.</p>
       <h3>Context layers</h3>
       <div id="context-layers"></div>
       <div class="meta" id="meta">Loading data…</div>

@@ -1,11 +1,13 @@
 /* Treedictor prototype: map page.
    Own data (from the HPC, published to the 'data' branch and copied into data/ at deployment):
-     data/risk_2023.pmtiles  vector tiles (layer 'risk', zoom 4-10), read by byte ranges (only the visible tiles load);
-                             2 km cells: cls (1 = top 1 %, 2 = 1-5 %, 3 = 5-10 %, 4 = 10-20 %, 5 = rest),
-                             pct (risk percentile among cells), n (sample points), obs (points with primary loss 2023),
-                             prim (share of points that were primary forest at the start of 2023)
-     data/mask_sk.geojson    world minus mainland Sumatra and Kalimantan (focus mask, Claude_224)
-     data/meta.json          model, data vintage, build date
+     data/risk_2025.pmtiles      raster tiles of the 2025 forecast (Claude_227), read by byte ranges (only the
+                                 visible tiles load): riskiest 1 % / 1-5 % / 5-10 % of forest pixels
+     data/risk_2025_meta.json    model, data vintage, build date, thresholds, validation numbers
+     data/caught_2025.pmtiles    raster tiles of observed primary-forest loss 2025 by the forecast's risk class
+                                 (Claude_243): riskiest 5 % / 5-10 % / missed
+     data/caught_2025_meta.json  shares caught and missed
+     data/mask_sk.geojson        world minus mainland Sumatra and Kalimantan (focus mask, Claude_224)
+   The 2023 backtest at 2 km sample cells was removed on 2026-12-15 (Anton's request); a 2027 forecast follows.
    Context layers: Global Forest Watch / Global Nature Watch tile caches (data-api.globalforestwatch.org). Some GFW
    rasters are value-encoded PNGs (tree cover loss: blue = loss year - 2000, red = intensity; integrated alerts:
    red * 256 + green = days since 2014-12-31, blue = (confidence + 1) * 100 + intensity); they are decoded and
@@ -16,13 +18,6 @@
   const pm = new pmtiles.Protocol();
   maplibregl.addProtocol('pmtiles', pm.tile);
   const GFW = 'https://tiles.globalforestwatch.org/';
-  const CLASSES = [
-    { cls: 1, label: 'Top 1 % of cells', color: '#7f1d1d' },
-    { cls: 2, label: '1–5 %', color: '#b91c1c' },
-    { cls: 3, label: '5–10 %', color: '#ef4444' },
-    { cls: 4, label: '10–20 %', color: '#fca5a5' },
-    { cls: 5, label: 'Lower 80 %', color: '#e7ece4' }
-  ];
 
   // ---- colours for decoded rasters ----
   const LOSS_Y0 = 2001, LOSS_Y1 = 2025;
@@ -190,8 +185,13 @@
                      { label: '5–10 %', color: '#fca5a5' }];
   document.getElementById('legend25').innerHTML = CLASSES25.map(c =>
     `<div class="legend-row"><span class="swatch" style="background:${c.color}"></span>${c.label}</div>`).join('');
-  document.getElementById('legend').innerHTML = CLASSES.map(c =>
-    `<div class="legend-row"><span class="swatch" style="background:${c.color}"></span>${c.label}</div>`).join('');
+  // observed loss 2025 by the forecast's class (colours as in Claude_243's palette)
+  const CAUGHT = [{ key: 'caught_top5', label: 'Caught, riskiest 5 %', color: '#1d4ed8' },
+                  { key: 'caught_5to10', label: 'Caught, riskiest 5–10 %', color: '#93c5fd' },
+                  { key: 'missed', label: 'Missed (outside top 10 %)', color: '#ea580c' }];
+  const caughtLegend = m => CAUGHT.map(c => `<div class="legend-row"><span class="swatch" style="background:${c.color}">` +
+    `</span>${c.label}${m ? ` <span class="ci">${Math.round(100 * m[c.key])} %</span>` : ''}</div>`).join('');
+  document.getElementById('legend-caught').innerHTML = caughtLegend(null);
   const ctxEl = document.getElementById('context-layers');
   ctxEl.innerHTML = CONTEXT.map(c => `<label><input type="checkbox" data-ctx="${c.id}"> ${c.label}</label>` +
     `<div class="ctx-legend">${c.legend}</div>`).join('');
@@ -201,7 +201,7 @@
     style: 'https://tiles.openfreemap.org/styles/positron',
     center: [107.5, -0.3],
     zoom: 5,
-    minZoom: 4.5,                                   // no further out: 2 km cells would shrink below a pixel
+    minZoom: 4.5,                                   // no further out: the islands would shrink to a corner
     maxBounds: [[85, -16], [130, 14]],              // keep the view around Sumatra and Kalimantan
     attributionControl: { compact: true }
   });
@@ -215,6 +215,13 @@
       `forest: the riskiest 5 % caught ${Math.round(100 * m.validation_2024_wall_to_wall.top5)} % of primary-forest loss.`
       : 'No data published yet.';
   }).catch(() => { metaEl.textContent = 'No data published yet.'; });
+  fetch(DATA + 'caught_2025_meta.json').then(r => r.ok ? r.json() : null).then(m => {
+    if (!m) return;
+    document.getElementById('legend-caught').innerHTML = caughtLegend(m);
+    document.getElementById('caught-text').textContent = `Primary-forest loss recorded for 2025 ` +
+      `(${Math.round(m.loss_ha / 1000).toLocaleString()} thousand ha), coloured by where the 2025 forecast had ranked it. ` +
+      `${Math.round(100 * (m.caught_top5 + m.caught_5to10))} % fell in the riskiest 10 % of forest.`;
+  }).catch(() => {});
 
   const show = (ids, on) => ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
   const CTX_LAYERS = {};
@@ -245,26 +252,11 @@
     map.addLayer({ id: 'risk25', type: 'raster', source: 'risk25',
                    paint: { 'raster-resampling': 'nearest', 'raster-opacity': 0.95 } });
 
-    // 2023 backtest at the sample cells
-    map.addSource('risk', { type: 'vector', url: 'pmtiles://' + DATA + 'risk_2023.pmtiles' });
-    const color = ['match', ['get', 'cls']];
-    CLASSES.forEach(c => color.push(c.cls, c.color));
-    color.push('#e7ece4');
-    map.addLayer({ id: 'risk-fill', type: 'fill', source: 'risk', 'source-layer': 'risk',
-                   paint: { 'fill-color': color, 'fill-opacity': ['case', ['==', ['get', 'cls'], 5], 0.45, 0.85] } });
-    // outline of the top classes, so that 2 km cells stay visible when zoomed out (thicker at low zoom)
-    map.addLayer({ id: 'risk-outline', type: 'line', source: 'risk', 'source-layer': 'risk', filter: ['<=', ['get', 'cls'], 3],
-                   paint: { 'line-color': color, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 2.2, 7, 1, 9, 0.3] } });
-    // observed primary-forest loss 2023: solid blue cells with a white halo (visible on any background)
-    const obsFilter = ['>', ['get', 'obs'], 0];
-    map.addLayer({ id: 'obs-halo', type: 'line', source: 'risk', 'source-layer': 'risk', filter: obsFilter,
-                   layout: { visibility: 'none' },
-                   paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 5, 8, 4, 11, 3] } });
-    map.addLayer({ id: 'obs-fill', type: 'fill', source: 'risk', 'source-layer': 'risk', filter: obsFilter,
-                   layout: { visibility: 'none' }, paint: { 'fill-color': '#1d4ed8', 'fill-opacity': 0.95 } });
-    map.addLayer({ id: 'obs-line', type: 'line', source: 'risk', 'source-layer': 'risk', filter: obsFilter,
-                   layout: { visibility: 'none' },
-                   paint: { 'line-color': '#1d4ed8', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 3, 8, 2, 11, 1] } });
+    // observed primary-forest loss 2025 by the forecast's class (raster PMTiles, above the risk layer)
+    map.addSource('caught25', { type: 'raster', url: 'pmtiles://' + DATA + 'caught_2025.pmtiles', tileSize: 256,
+                                attribution: 'Loss 2025: Hansen/UMD/Google/USGS/NASA (CC BY 4.0)' });
+    map.addLayer({ id: 'caught25', type: 'raster', source: 'caught25', layout: { visibility: 'none' },
+                   paint: { 'raster-resampling': 'nearest', 'raster-opacity': 1 } });
 
     // mills on top of the cells
     const mills = CONTEXT.find(c => c.id === 'mills');
@@ -284,18 +276,16 @@
 
     // toggles
     document.getElementById('toggle-risk25').addEventListener('change', e => show(['risk25'], e.target.checked));
-    document.getElementById('toggle-risk').addEventListener('change', e => show(['risk-fill', 'risk-outline'], e.target.checked));
-    document.getElementById('toggle-obs').addEventListener('change', e => show(['obs-halo', 'obs-fill', 'obs-line'], e.target.checked));
+    document.getElementById('toggle-caught').addEventListener('change', e => show(['caught25'], e.target.checked));
     ctxEl.querySelectorAll('input[data-ctx]').forEach(el => el.addEventListener('change', e =>
       show(CTX_LAYERS[e.target.dataset.ctx], e.target.checked)));
     // apply boxes ticked or unticked before the map finished loading
     show(['risk25'], document.getElementById('toggle-risk25').checked);
-    show(['risk-fill', 'risk-outline'], document.getElementById('toggle-risk').checked);
-    show(['obs-halo', 'obs-fill', 'obs-line'], document.getElementById('toggle-obs').checked);
+    show(['caught25'], document.getElementById('toggle-caught').checked);
     ctxEl.querySelectorAll('input[data-ctx]').forEach(el => show(CTX_LAYERS[el.dataset.ctx], el.checked));
 
     // popups: the topmost clickable feature
-    const CLICK = ['ctx-mills', 'obs-fill', 'risk-fill', 'ctx-palm-fill', 'ctx-wdpa-fill'];
+    const CLICK = ['ctx-mills', 'ctx-palm-fill', 'ctx-wdpa-fill'];
     const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     map.on('click', e => {
       const layers = CLICK.filter(id => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
@@ -309,14 +299,9 @@
       } else if (f.layer.id === 'ctx-palm-fill') {
         html = `<strong>${esc(p.conc_name || 'Oil palm concession')}</strong><br>Company: ${esc(p.company)}<br>` +
                `Group: ${esc(p.comp_group)}<br><span class="ci">Source: ${esc(p.source)} ${esc(p.source_yr)}</span>`;
-      } else if (f.layer.id === 'ctx-wdpa-fill') {
+      } else {
         html = `<strong>${esc(p.name_eng || p.name)}</strong><br>${esc(p.desig_eng || p.desig)}` +
                (p.iucn_cat ? `<br>IUCN category: ${esc(p.iucn_cat)}` : '');
-      } else {
-        const c = CLASSES.find(x => x.cls === Number(p.cls));
-        html = `<strong>${c ? c.label : ''}</strong><br>Risk percentile: ${Number(p.pct).toFixed(1)}<br>` +
-               `Sample points: ${p.n} (primary forest at start: ${Math.round(100 * Number(p.prim))} %)<br>` +
-               `Points with primary-forest loss in 2023: ${p.obs}`;
       }
       new maplibregl.Popup({ closeButton: true }).setLngLat(e.lngLat).setHTML(html).addTo(map);
     });
