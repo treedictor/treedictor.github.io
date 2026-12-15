@@ -7,6 +7,9 @@
                                  (Claude_243): riskiest 5 % / 5-10 % / missed
      data/caught_2025_meta.json  shares caught and missed
      data/mask_sk.geojson        world minus mainland Sumatra and Kalimantan (focus mask, Claude_224)
+     data/exposure_2025.pmtiles  raster tiles of expected primary-forest loss 2025 per km2 (Claude_245, zoom 5-10)
+     data/mills_exposure_2025.geojson / _meta.json  mills with expected / observed / past loss within 25 km, share of
+                                 cells split among nearby mills by 1/distance (Claude_244 'shared'; Claude_245)
    The 2023 backtest at 2 km sample cells was removed on 2026-12-15 (Anton's request); a 2027 forecast follows.
    Context layers: Global Forest Watch / Global Nature Watch tile caches (data-api.globalforestwatch.org). Some GFW
    rasters are value-encoded PNGs (tree cover loss: blue = loss year - 2000, red = intensity; integrated alerts:
@@ -167,12 +170,12 @@
     { id: 'wdpa', label: 'Protected areas (WDPA)', kind: 'vector', layer: 'wdpa_protected_areas',
       tiles: GFW + 'wdpa_protected_areas/v202512/default/{z}/{x}/{y}.pbf',
       legend: '<span class="swatch" style="background:rgba(217,119,6,.25);border:1.5px solid #d97706"></span>UNEP-WCMC/IUCN',
-      attribution: 'Protected areas: UNEP-WCMC & IUCN, World Database on Protected Areas (Protected Planet terms)' + SRC_GNW },
-    { id: 'palm', label: 'Oil palm concessions', kind: 'vector', layer: 'gfw_oil_palm',
-      tiles: GFW + 'gfw_oil_palm/v2025/default/{z}/{x}/{y}.pbf',
-      legend: '<span class="swatch" style="background:rgba(133,77,14,.15);border:1.5px dashed #854d0e"></span>GFW compilation',
-      attribution: 'Oil palm concessions: Global Forest Watch compilation; Indonesia: Ministry of Forestry 2012, ' +
-                   'view only (not CC BY)' + SRC_GNW },
+      // WDPA terms: attribution with release month/year and a link to the source (version v202512 = December 2025)
+      attribution: 'Protected areas: UNEP-WCMC and IUCN (2025), Protected Planet: The World Database on Protected ' +
+                   'Areas (WDPA), December 2025, Cambridge, UK: UNEP-WCMC and IUCN, ' +
+                   '<a href="https://www.protectedplanet.net" target="_blank" rel="noopener">www.protectedplanet.net</a>' +
+                   SRC_GNW },
+    // Oil palm concessions removed 2026-12-15 (Anton): GFW's Indonesian concession data are 'view only', not CC BY
     { id: 'mills', label: 'Palm oil mills (Universal Mill List)', kind: 'vector', layer: 'gfw_universal_mill_list',
       tiles: GFW + 'gfw_universal_mill_list/v202508/default/{z}/{x}/{y}.pbf',
       legend: '<span class="dot"></span>WRI and partners',
@@ -192,6 +195,22 @@
   const caughtLegend = m => CAUGHT.map(c => `<div class="legend-row"><span class="swatch" style="background:${c.color}">` +
     `</span>${c.label}${m ? ` <span class="ci">${Math.round(100 * m[c.key])} %</span>` : ''}</div>`).join('');
   document.getElementById('legend-caught').innerHTML = caughtLegend(null);
+  // mill exposure: sequential purple, light to dark (as Claude_245's palette)
+  const HEAT = ['#e9d5ff', '#c4a0f5', '#9366dc', '#6b21a8', '#3b0764'];
+  const heatLegend = (breaks, unit) => breaks.map((b, i) => `<div class="legend-row"><span class="swatch" ` +
+    `style="background:${HEAT[i]}"></span>${i < breaks.length - 1 ? `${b}–${breaks[i + 1]}` : `≥ ${b}`} ${unit}</div>`).join('');
+  fetch(DATA + 'mills_exposure_2025_meta.json').then(r => r.ok ? r.json() : null).then(m => {
+    if (!m) return;
+    document.getElementById('legend-heat').innerHTML = heatLegend(m.class_breaks_ha_per_km2, 'ha / km²');
+    const q = m.mill_quintile_breaks_ha;
+    document.getElementById('legend-millexp').innerHTML = ['lowest fifth', 'second', 'middle', 'fourth', 'highest fifth']
+      .map((l, i) => `<div class="legend-row"><span class="dot" style="background:${HEAT[i]}"></span>${l}` +
+                     ` <span class="ci">${i === 0 ? `< ${q[0]}` : i === 4 ? `≥ ${q[3]}` : `${q[i - 1]}–${q[i]}`} ha</span></div>`).join('');
+    document.getElementById('millexp-note').textContent = `${m.mills.toLocaleString()} mills (${m.mill_list}). Checked ` +
+      `against the clearing recorded in 2025: this ranks mills about as well as past clearing nearby does (rank ` +
+      `correlation ${m.rho_forward.toFixed(2)} vs ${m.rho_backward.toFixed(2)}); its value lies in showing where around a mill ` +
+      `clearing is likely.`;
+  }).catch(() => {});
   const ctxEl = document.getElementById('context-layers');
   ctxEl.innerHTML = CONTEXT.map(c => `<label><input type="checkbox" data-ctx="${c.id}"> ${c.label}</label>` +
     `<div class="ctx-legend">${c.legend}</div>`).join('');
@@ -223,6 +242,10 @@
       `${Math.round(100 * (m.caught_top5 + m.caught_5to10))} % fell in the riskiest 10 % of forest.`;
   }).catch(() => {});
 
+  // GFW vector tile caches (mills, protected areas, concessions) end at zoom 10 (zoom 11+ answer 404, checked
+  // 2026-12-15): declare maxzoom 10 so MapLibre over-zooms the zoom-10 tiles instead of requesting missing ones
+  // (the 404s made the mills vanish when zoomed in, and failed tiles were not always re-requested when zooming out)
+  const VEC_MAXZOOM = 10;
   const show = (ids, on) => ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
   const CTX_LAYERS = {};
 
@@ -237,12 +260,12 @@
                        paint: { 'raster-opacity': c.opacity } });
         CTX_LAYERS[c.id] = [sid];
       } else if (c.id !== 'mills') {
-        map.addSource(sid, { type: 'vector', tiles: [c.tiles], maxzoom: 12, attribution: c.attribution });
-        const col = c.id === 'wdpa' ? '#d97706' : '#854d0e';
+        map.addSource(sid, { type: 'vector', tiles: [c.tiles], maxzoom: VEC_MAXZOOM, attribution: c.attribution });
+        const col = '#d97706';
         map.addLayer({ id: sid + '-fill', type: 'fill', source: sid, 'source-layer': c.layer, layout: { visibility: 'none' },
-                       paint: { 'fill-color': col, 'fill-opacity': c.id === 'wdpa' ? 0.18 : 0.1 } });
+                       paint: { 'fill-color': col, 'fill-opacity': 0.18 } });
         map.addLayer({ id: sid + '-line', type: 'line', source: sid, 'source-layer': c.layer, layout: { visibility: 'none' },
-                       paint: { 'line-color': col, 'line-width': 1.3, ...(c.id === 'palm' ? { 'line-dasharray': [3, 2] } : {}) } });
+                       paint: { 'line-color': col, 'line-width': 1.3 } });
         CTX_LAYERS[c.id] = [sid + '-fill', sid + '-line'];
       }
     });
@@ -260,32 +283,50 @@
 
     // mills on top of the cells
     const mills = CONTEXT.find(c => c.id === 'mills');
-    map.addSource('ctx-mills', { type: 'vector', tiles: [mills.tiles], maxzoom: 12, attribution: mills.attribution });
+    map.addSource('ctx-mills', { type: 'vector', tiles: [mills.tiles], maxzoom: VEC_MAXZOOM, attribution: mills.attribution });
     map.addLayer({ id: 'ctx-mills', type: 'circle', source: 'ctx-mills', 'source-layer': mills.layer,
                    layout: { visibility: 'none' },
                    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 8, 4.5, 12, 7],
                             'circle-color': '#111827', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.2 } });
     CTX_LAYERS.mills = ['ctx-mills'];
 
+    // mill exposure: expected loss per km2 (raster) and mills coloured by expected loss within 25 km
+    map.addSource('heat25', { type: 'raster', url: 'pmtiles://' + DATA + 'exposure_2025.pmtiles', tileSize: 256 });
+    map.addLayer({ id: 'heat25', type: 'raster', source: 'heat25', layout: { visibility: 'none' },
+                   paint: { 'raster-resampling': 'linear', 'raster-opacity': 0.9 } }, 'ctx-mills');
+    map.addSource('millexp', { type: 'geojson', data: DATA + 'mills_exposure_2025.geojson',
+                               attribution: 'Mills: Universal Mill List v20220531 (CC BY 4.0)' });
+    map.addLayer({ id: 'millexp', type: 'circle', source: 'millexp', layout: { visibility: 'none' },
+                   paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['+', 2, ['*', 0.6, ['get', 'cls']]],
+                                              10, ['+', 4, ['*', 1.4, ['get', 'cls']]]],
+                            'circle-color': ['match', ['get', 'cls'], 1, HEAT[0], 2, HEAT[1], 3, HEAT[2], 4, HEAT[3], HEAT[4]],
+                            'circle-stroke-color': '#111827', 'circle-stroke-width': 0.8 } });
+
     // focus mask: everything outside mainland Sumatra and Kalimantan in dark grey
     // tolerance 0: no per-tile simplification. Simplified rings overlapped at some zooms, and the overlap showed as a
     // darker line between Sumatra and Kalimantan under the semi-transparent fill (the file is already simplified).
-    map.addSource('mask', { type: 'geojson', data: DATA + 'mask_sk.geojson', tolerance: 0 });
+    map.addSource('mask', { type: 'geojson', data: DATA + 'mask_sk.geojson', tolerance: 0,
+                            attribution: 'Mask: BPS / UN OCHA boundaries (<a href="https://creativecommons.org/licenses/by/3.0/igo/" ' +
+                                         'target="_blank" rel="noopener">CC BY-IGO</a>), modified' });
     map.addLayer({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#1f2937', 'fill-opacity': 0.8,
                                                                          'fill-antialias': false } });   // no seams between mask pieces
 
     // toggles
     document.getElementById('toggle-risk25').addEventListener('change', e => show(['risk25'], e.target.checked));
     document.getElementById('toggle-caught').addEventListener('change', e => show(['caught25'], e.target.checked));
+    document.getElementById('toggle-heat').addEventListener('change', e => show(['heat25'], e.target.checked));
+    document.getElementById('toggle-millexp').addEventListener('change', e => show(['millexp'], e.target.checked));
     ctxEl.querySelectorAll('input[data-ctx]').forEach(el => el.addEventListener('change', e =>
       show(CTX_LAYERS[e.target.dataset.ctx], e.target.checked)));
     // apply boxes ticked or unticked before the map finished loading
     show(['risk25'], document.getElementById('toggle-risk25').checked);
     show(['caught25'], document.getElementById('toggle-caught').checked);
+    show(['heat25'], document.getElementById('toggle-heat').checked);
+    show(['millexp'], document.getElementById('toggle-millexp').checked);
     ctxEl.querySelectorAll('input[data-ctx]').forEach(el => show(CTX_LAYERS[el.dataset.ctx], el.checked));
 
     // popups: the topmost clickable feature
-    const CLICK = ['ctx-mills', 'ctx-palm-fill', 'ctx-wdpa-fill'];
+    const CLICK = ['millexp', 'ctx-mills', 'ctx-wdpa-fill'];
     const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     map.on('click', e => {
       const layers = CLICK.filter(id => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
@@ -293,12 +334,15 @@
       if (!f) return;
       const p = f.properties;
       let html;
-      if (f.layer.id === 'ctx-mills') {
+      const ha = v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 });
+      if (f.layer.id === 'millexp') {
+        html = `<strong>${esc(p.name)}</strong><br>Company: ${esc(p.company)}<br>RSPO: ${esc(p.rspo)}<br>` +
+               `Within 25 km (shared with nearby mills):<br>expected clearing 2025: ${ha(p.exp_ha)} ha<br>` +
+               `recorded clearing 2025: ${ha(p.real_ha)} ha<br>clearing 2022–2024: ${ha(p.back_ha)} ha<br>` +
+               `primary forest end of 2024: ${ha(p.prim_ha)} ha<br><span class="ci">Primary forest only; Universal Mill List</span>`;
+      } else if (f.layer.id === 'ctx-mills') {
         html = `<strong>${esc(p.mill_name)}</strong><br>Company: ${esc(p.parent_com)}<br>RSPO: ${esc(p.rspo_statu)}<br>` +
                `${esc(p.district)}, ${esc(p.province)}<br><span class="ci">Universal Mill List</span>`;
-      } else if (f.layer.id === 'ctx-palm-fill') {
-        html = `<strong>${esc(p.conc_name || 'Oil palm concession')}</strong><br>Company: ${esc(p.company)}<br>` +
-               `Group: ${esc(p.comp_group)}<br><span class="ci">Source: ${esc(p.source)} ${esc(p.source_yr)}</span>`;
       } else {
         html = `<strong>${esc(p.name_eng || p.name)}</strong><br>${esc(p.desig_eng || p.desig)}` +
                (p.iucn_cat ? `<br>IUCN category: ${esc(p.iucn_cat)}` : '');
