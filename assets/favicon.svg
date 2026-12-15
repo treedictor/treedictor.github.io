@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Treedictor icon: white tree on the site's green, red dot = predicted risk -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#2f6b3f"/>
+  <path d="M32 9 L50 35 H40 L52 50 H12 L24 35 H14 Z" fill="#ffffff"/>
+  <rect x="28.5" y="50" width="7" height="8" rx="1.5" fill="#ffffff"/>
+  <circle cx="49" cy="15" r="8" fill="#dc2626" stroke="#2f6b3f" stroke-width="3"/>
+</svg>
