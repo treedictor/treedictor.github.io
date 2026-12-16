@@ -52,13 +52,32 @@
     </div>
 
     <h2>How fresh must the data be?</h2>
-    <div class="placeholder">
-      <p><strong>Study in progress, results to follow.</strong></p>
-      <p>The main input maps (annual tree-cover loss, forest degradation) come out several months after the year ends,
-        while deforestation alerts arrive within weeks. We test how much forecast quality is lost by working with
-        older maps, and how much the latest alerts win back, by re-running past forecasts with exactly the data
-        versions that were public on each date. The answer sets how often Treedictor is updated.</p>
-    </div>
+    <p>The yearly tree-cover loss maps come out months after a year ends: in January, the newest one covers the year
+      before last. Deforestation alerts arrive within weeks. We re-ran past forecasts for 2023, 2024 and 2025 with exactly
+      the data versions that were public at each date, including the alerts as they were published then (alerts that
+      were later withdrawn included), on 600,000 sample points per year.</p>
+    <table class="fresh">
+      <thead><tr><th>Forecast for</th><th class="num">Issued in January,<br>maps only</th>
+        <th class="num">Issued in January,<br>maps + alerts</th><th class="num">With the newest maps<br>(available mid-year)</th></tr></thead>
+      <tbody>
+        <tr><td>2023</td><td class="num">50 %</td><td class="num strong">59 %</td><td class="num">65 %</td></tr>
+        <tr><td>2024</td><td class="num">45 %</td><td class="num strong">62 %</td><td class="num">64 %</td></tr>
+        <tr><td>2025</td><td class="num">51 %</td><td class="num strong">65 %</td><td class="num">71 %</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Share of the year's primary-forest clearing in the riskiest 5 % of forest points. The gain from alerts
+      in January is +10, +17 and +14 percentage points (all with 95 % intervals above zero).</p>
+    <ul>
+      <li><strong>Stale maps cost a lot:</strong> a forecast made in January catches 15–20 percentage points less than
+        one made with the newest maps.</li>
+      <li><strong>Recent alerts win most of that back</strong> (62–87 % of the gap).</li>
+      <li><strong>Alerts do not help a year ahead:</strong> forecasts made during the year before gain nothing from them.
+        Later in the target year the gain grows further, but then alerts mostly show clearing that has already
+        started.</li>
+    </ul>
+    <p>So Treedictor's annual forecast will be issued in January with the latest alerts, refreshed as new alerts
+      arrive, and re-trained once the new yearly maps are out. The 2025 forecast on this site uses the 2024 maps, which
+      became available around mid-2025; the 2027 forecast will be the first one issued in January with alerts.</p>
 
     <h2>Earlier backtests at sample points, 2021–2023</h2>
     <p>Before the wall-to-wall forecast, the model was tested on a sample of forest points. Each year was forecast with a

@@ -114,3 +114,4 @@ table.sortable th.num { min-width: 92px; }
 table.sortable th::after { content: attr(data-dir); font-size: 0.7em; margin-left: 4px; color: var(--accent); }
 table.sortable th.sorted { color: var(--ink); }
 td.strong { font-weight: 600; }
+table.fresh { max-width: 640px; }
