@@ -116,3 +116,86 @@
     document.getElementById('vnote').textContent = v.note || '';
   }).catch(() => { el.textContent = 'No validation data published yet.'; });
 })();
+
+/* Freshness chart: data/freshness.json (Claude_247) = per target year Y, top-5 % capture by issue month for the forecast
+   with the maps public then ('maps', part 1), with alerts ('alerts': [estimate, lo, hi], model B), the newest-maps level,
+   and the release dates of the yearly Hansen maps. One year at a time, chosen by the buttons. */
+(function () {
+  const DATA = new URLSearchParams(location.search).get('data') || new URL('data/', location.href).href;
+  const el = document.getElementById('fresh-chart');
+  if (!el) return;
+  const C = { maps: '#2a78d6', alerts: '#eb6834', newest: '#6b7280' };
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  fetch(DATA + 'freshness.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+    const tabs = document.getElementById('fresh-tabs');
+    tabs.innerHTML = d.years.map((y, i) => `<button role="tab" data-i="${i}">Forecast for ${y.Y}</button>`).join('');
+    document.getElementById('fresh-legend').innerHTML =
+      `<span><span class="k" style="background:${C.maps}"></span>Yearly maps public at the time</span>` +
+      `<span><span class="k" style="background:${C.alerts}"></span>+ deforestation alerts (shaded: 95 % interval)</span>` +
+      `<span><span class="k" style="background:repeating-linear-gradient(90deg, ${C.newest} 0 5px, transparent 5px 8px)">` +
+      `</span>Level with the newest maps</span>`;
+    const draw = i => {
+      [...tabs.children].forEach((b, j) => b.classList.toggle('on', j === i));
+      const y = d.years[i], Y = y.Y;
+      const months = [];                                  // 24 issue months: Jan Y-1 ... Dec Y
+      for (let k = 0; k < 24; k++) months.push(`${Y - 1 + Math.floor(k / 12)}-${String(k % 12 + 1).padStart(2, '0')}`);
+      const W = 760, H = 340, m = { l: 48, r: 16, t: 14, b: 46 };
+      const X = k => m.l + k / 24 * (W - m.l - m.r), Yv = v => H - m.b - (v - 0.2) / 0.8 * (H - m.t - m.b);
+      const step = (key, pick) => {                       // step line: value holds for the whole issue month
+        let s = '', open = false;
+        months.forEach((mo, k) => {
+          const v = y.series[key][mo];
+          if (v === undefined) { open = false; return; }
+          const val = pick(v);
+          s += `${open ? 'L' : 'M'}${X(k).toFixed(1)},${Yv(val).toFixed(1)}L${X(k + 1).toFixed(1)},${Yv(val).toFixed(1)}`;
+          open = true;
+        });
+        return s;
+      };
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Forecast quality by issue month for ${Y}"><g class="grid">`;
+      for (let v = 0.2; v <= 1.0001; v += 0.2) s += `<line x1="${X(0)}" x2="${X(24)}" y1="${Yv(v)}" y2="${Yv(v)}"/>`;
+      s += '</g><g class="axis">';
+      for (let v = 0.2; v <= 1.0001; v += 0.2) s += `<text x="${m.l - 6}" y="${Yv(v) + 4}" text-anchor="end">${Math.round(v * 100)} %</text>`;
+      [0, 6, 12, 18].forEach(k => { s += `<text x="${X(k)}" y="${H - m.b + 15}" text-anchor="start">${MON[k % 12]} ${Y - 1 + Math.floor(k / 12)}</text>`; });
+      s += `<text x="${X(12)}" y="${H - 6}" text-anchor="middle">Month the forecast is made</text></g>`;
+      s += `<line x1="${X(12)}" x2="${X(12)}" y1="${Yv(0.2)}" y2="${Yv(1)}" stroke="#c9d1c7" stroke-width="1"/>`;
+      // releases of the yearly Hansen maps inside the window
+      Object.values(d.hansen_release).forEach(r => {
+        const [ry, rm, rd] = r.split('-').map(Number), k = (ry - (Y - 1)) * 12 + (rm - 1) + (rd - 1) / 31;
+        if (k >= 0 && k <= 24) s += `<line x1="${X(k)}" x2="${X(k)}" y1="${Yv(0.2)}" y2="${Yv(1)}" stroke="#4b5a52" stroke-width="1" stroke-dasharray="2 3"/>` +
+          `<text class="axis" x="${X(k) + 3}" y="${Yv(1) + 11}" style="font-size:10px;fill:#7a877f">new yearly map</text>`;
+      });
+      // interval band of the alerts model
+      const band = months.map((mo, k) => [k, y.series.alerts[mo]]).filter(x => x[1]);
+      if (band.length) {
+        const top = band.map(([k, v]) => `${X(k)},${Yv(v[2])} ${X(k + 1)},${Yv(v[2])}`).join(' ');
+        const bot = band.slice().reverse().map(([k, v]) => `${X(k + 1)},${Yv(v[1])} ${X(k)},${Yv(v[1])}`).join(' ');
+        s += `<polygon points="${top} ${bot}" fill="${C.alerts}" opacity="0.15"/>`;
+      }
+      s += `<line x1="${X(0)}" x2="${X(24)}" y1="${Yv(y.newest_maps)}" y2="${Yv(y.newest_maps)}" stroke="${C.newest}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+      s += `<path d="${step('maps', v => v)}" fill="none" stroke="${C.maps}" stroke-width="2"/>`;
+      s += `<path d="${step('alerts', v => v[0])}" fill="none" stroke="${C.alerts}" stroke-width="2"/>`;
+      s += `<rect id="fh" x="${X(0)}" y="${Yv(1)}" width="${X(24) - X(0)}" height="${Yv(0.2) - Yv(1)}" fill="transparent"/>`;
+      s += `<line id="fx" y1="${Yv(0.2)}" y2="${Yv(1)}" stroke="#4b5a52" visibility="hidden"/></svg>`;
+      el.innerHTML = s + '<div class="tip" id="ftip"></div>';
+      const svg = el.querySelector('svg'), tip = el.querySelector('#ftip'), fx = el.querySelector('#fx');
+      el.querySelector('#fh').addEventListener('mousemove', e => {
+        const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+        const q = p.matrixTransform(svg.getScreenCTM().inverse());
+        const k = Math.min(23, Math.max(0, Math.floor((q.x - m.l) / (W - m.l - m.r) * 24))), mo = months[k];
+        fx.setAttribute('x1', X(k + 0.5)); fx.setAttribute('x2', X(k + 0.5)); fx.setAttribute('visibility', 'visible');
+        const a = y.series.alerts[mo], b = y.series.maps[mo], f = v => (100 * v).toFixed(1) + ' %';
+        tip.innerHTML = `<strong>Forecast for ${Y}, made ${MON[k % 12]} ${mo.slice(0, 4)}</strong><br>` +
+          `Maps only: ${b !== undefined ? f(b) : '–'}<br>With alerts: ${a ? `${f(a[0])} <span class="ci">[${f(a[1])}, ${f(a[2])}]</span>` : '–'}` +
+          `<br><span class="ci">Newest maps: ${f(y.newest_maps)}</span>`;
+        const box = el.getBoundingClientRect(), left = e.clientX - box.left + 14;
+        tip.style.display = 'block';
+        tip.style.left = (left + tip.offsetWidth > box.width ? left - tip.offsetWidth - 28 : left) + 'px';
+        tip.style.top = (e.clientY - box.top + 10) + 'px';
+      });
+      el.querySelector('#fh').addEventListener('mouseleave', () => { tip.style.display = 'none'; fx.setAttribute('visibility', 'hidden'); });
+    };
+    tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) draw(Number(b.dataset.i)); });
+    draw(d.years.length - 1);
+  }).catch(() => { el.textContent = 'Chart data not published yet.'; });
+})();
