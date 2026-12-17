@@ -10,7 +10,12 @@
      data/exposure_2025.pmtiles  raster tiles of expected primary-forest loss 2025 per km2 (Claude_245, zoom 5-10)
      data/mills_exposure_2025.geojson / _meta.json  mills with expected / observed / past loss within 50 km, share of
                                  cells split among nearby mills by 1/distance (Claude_244 'shared'; Claude_245)
-   The 2023 backtest at 2 km sample cells was removed on 2026-12-15 (Anton's request); a 2027 forecast follows.
+     data/risk_2027.pmtiles      raster tiles of the live 2027 forecast (Claude_252 -> Claude_227 live): riskiest
+                                 1 % / 1-5 % / 5-10 % of STANDING forest (pixels with a recent alert are not ranked)
+     data/alerted_2027.pmtiles   raster tiles of forest with a GLAD-L or RADD alert since 1 Jan of the year after the
+                                 newest Hansen data (shown by default, Anton 2026-12-17)
+     data/risk_2027_meta.json    issue date, data dates, preliminary flag, model version, thresholds, backtest numbers
+   The 2023 backtest at 2 km sample cells was removed on 2026-12-15 (Anton's request).
    Context layers: Global Forest Watch / Global Nature Watch tile caches (data-api.globalforestwatch.org). Some GFW
    rasters are value-encoded PNGs (tree cover loss: blue = loss year - 2000, red = intensity; integrated alerts:
    red * 256 + green = days since 2014-12-31, blue = (confidence + 1) * 100 + intensity); they are decoded and
@@ -184,6 +189,12 @@
   ];
 
   // ---- panel ----
+  const CLASSES27 = [{ label: 'Top 1 % of standing forest', color: '#7f1d1d' }, { label: '1–5 %', color: '#dc2626' },
+                     { label: '5–10 %', color: '#fca5a5' }];
+  document.getElementById('legend27').innerHTML = CLASSES27.map(c =>
+    `<div class="legend-row"><span class="swatch" style="background:${c.color}"></span>${c.label}</div>`).join('');
+  document.getElementById('legend-alert27').innerHTML = '<div class="legend-row"><span class="swatch" ' +
+    'style="background:#374151"></span>Recent alert (GLAD-L or RADD)</div>';
   const CLASSES25 = [{ label: 'Top 1 % of forest', color: '#7f1d1d' }, { label: '1–5 %', color: '#dc2626' },
                      { label: '5–10 %', color: '#fca5a5' }];
   document.getElementById('legend25').innerHTML = CLASSES25.map(c =>
@@ -229,11 +240,32 @@
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
 
   const metaEl = document.getElementById('meta');
+  const fmtDate = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short',
+                                                                                year: 'numeric', timeZone: 'UTC' });
+  fetch(DATA + 'risk_2027_meta.json').then(r => r.ok ? r.json() : null).then(m => {
+    if (!m) { metaEl.textContent = 'The 2027 forecast is not published yet.'; return; }
+    const kind = m.preliminary ? 'Preliminary forecast' : 'Forecast';
+    const v = m.validation_backtest_2025;
+    document.getElementById('banner').textContent = `Prototype, not public. ${kind} for ${m.year}, data as of ` +
+      `${fmtDate(m.data_as_of)}${m.preliminary ? ' (the first regular issue follows on 1 Jan 2027)' : `, issued ` +
+      `${fmtDate(m.issue_date)}`}. The 2025 forecast and what it caught and missed remain as layers.`;
+    document.getElementById('text27').textContent = `${kind}: every pixel of standing forest (28 m) ranked by ` +
+      `predicted risk of primary-forest clearing in ${m.year}. The riskiest 10 % are shown.`;
+    document.getElementById('alert27-text').textContent = `Forest with a GLAD-L or RADD deforestation alert since ` +
+      `${fmtDate(m.alerts_since)} (${(m.alerted_pixels / 1e6).toFixed(1)} million pixels). Alerts can be false ` +
+      `alarms; these pixels are not ranked again.`;
+    metaEl.textContent = `Model ${m.model_version}: gradient-boosted trees on forest maps (Hansen ${m.hansen}, ` +
+      `TMF ${m.tmf}) and deforestation alerts (GLAD-L, RADD); ` +
+      `alerts as of ${fmtDate(m.data_as_of)}. Backtest (forecast for 2025 issued with January 2025 data): the ` +
+      `riskiest 5 % of standing forest plus recent alerts contained ${Math.round(100 * v.top5_standing_plus_alerts)} % ` +
+      `of the primary-forest loss of 2025 (riskiest 5 % of all forest: ${Math.round(100 * v.top5_all_forest)} %).`;
+  }).catch(() => { metaEl.textContent = 'The 2027 forecast is not published yet.'; });
   fetch(DATA + 'risk_2025_meta.json').then(r => r.ok ? r.json() : null).then(m => {
-    metaEl.textContent = m ? `Model: ${m.model}. Data up to ${m.data_until}; built ${m.built}. Tested on 2024 over all ` +
-      `forest: the riskiest 5 % caught ${Math.round(100 * m.validation_2024_wall_to_wall.top5)} % of primary-forest loss.`
-      : 'No data published yet.';
-  }).catch(() => { metaEl.textContent = 'No data published yet.'; });
+    if (!m) return;
+    document.getElementById('text25').textContent = `The 2025 forecast, made with data up to ${m.data_until}: every ` +
+      `forest pixel ranked by predicted risk; the riskiest 10 % are shown. Tested on 2024 over all forest: the ` +
+      `riskiest 5 % caught ${Math.round(100 * m.validation_2024_wall_to_wall.top5)} % of primary-forest loss.`;
+  }).catch(() => {});
   fetch(DATA + 'caught_2025_meta.json').then(r => r.ok ? r.json() : null).then(m => {
     if (!m) return;
     document.getElementById('legend-caught').innerHTML = caughtLegend(m);
@@ -272,8 +304,17 @@
 
     // own forecast 2025: every forest pixel, riskiest 10 % (raster PMTiles, zoom 5-13; stretched beyond)
     map.addSource('risk25', { type: 'raster', url: 'pmtiles://' + DATA + 'risk_2025.pmtiles', tileSize: 256 });
-    map.addLayer({ id: 'risk25', type: 'raster', source: 'risk25',
+    map.addLayer({ id: 'risk25', type: 'raster', source: 'risk25', layout: { visibility: 'none' },
                    paint: { 'raster-resampling': 'nearest', 'raster-opacity': 0.95 } });
+
+    // live forecast 2027 (riskiest 10 % of standing forest) and recent alerts (Claude_227 live)
+    map.addSource('risk27', { type: 'raster', url: 'pmtiles://' + DATA + 'risk_2027.pmtiles', tileSize: 256 });
+    map.addLayer({ id: 'risk27', type: 'raster', source: 'risk27',
+                   paint: { 'raster-resampling': 'nearest', 'raster-opacity': 0.95 } });
+    map.addSource('alert27', { type: 'raster', url: 'pmtiles://' + DATA + 'alerted_2027.pmtiles', tileSize: 256,
+                               attribution: 'Alerts: GLAD-L (UMD), RADD (Wageningen University)' });
+    map.addLayer({ id: 'alert27', type: 'raster', source: 'alert27',
+                   paint: { 'raster-resampling': 'nearest', 'raster-opacity': 0.9 } });
 
     // observed primary-forest loss 2025 by the forecast's class (raster PMTiles, above the risk layer)
     map.addSource('caught25', { type: 'raster', url: 'pmtiles://' + DATA + 'caught_2025.pmtiles', tileSize: 256,
@@ -312,6 +353,8 @@
                                                                          'fill-antialias': false } });   // no seams between mask pieces
 
     // toggles
+    document.getElementById('toggle-risk27').addEventListener('change', e => show(['risk27'], e.target.checked));
+    document.getElementById('toggle-alert27').addEventListener('change', e => show(['alert27'], e.target.checked));
     document.getElementById('toggle-risk25').addEventListener('change', e => show(['risk25'], e.target.checked));
     document.getElementById('toggle-caught').addEventListener('change', e => show(['caught25'], e.target.checked));
     document.getElementById('toggle-heat').addEventListener('change', e => show(['heat25'], e.target.checked));
@@ -319,6 +362,8 @@
     ctxEl.querySelectorAll('input[data-ctx]').forEach(el => el.addEventListener('change', e =>
       show(CTX_LAYERS[e.target.dataset.ctx], e.target.checked)));
     // apply boxes ticked or unticked before the map finished loading
+    show(['risk27'], document.getElementById('toggle-risk27').checked);
+    show(['alert27'], document.getElementById('toggle-alert27').checked);
     show(['risk25'], document.getElementById('toggle-risk25').checked);
     show(['caught25'], document.getElementById('toggle-caught').checked);
     show(['heat25'], document.getElementById('toggle-heat').checked);

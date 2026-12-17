@@ -21,17 +21,25 @@
       <a href="about.html">About</a>
     </nav>
   </header>
-  <div class="banner">Prototype, not public. The map shows the forecast for 2025, made with data up to 2024, and what it caught and missed.</div>
+  <div class="banner" id="banner">Prototype, not public. The map shows the forecast for 2027 and recent deforestation alerts; the 2025 forecast and what it caught and missed remain as layers.</div>
   <div class="map-wrap">
     <div id="map"></div>
     <div class="panel">
-      <h2>Risk of primary-forest clearing, 2025</h2>
-      <p>Every forest pixel (28 m) ranked by predicted risk; model trained on data up to 2024. The riskiest 10 % of
-        forest are shown.</p>
-      <label><input type="checkbox" id="toggle-risk25" checked> Show predicted risk 2025</label>
+      <h2>Risk of primary-forest clearing, 2027</h2>
+      <p id="text27">Every pixel of standing forest (28 m) ranked by predicted risk of clearing in 2027. The riskiest
+        10 % are shown.</p>
+      <label><input type="checkbox" id="toggle-risk27" checked> Show predicted risk 2027</label>
+      <div id="legend27"></div>
+      <label><input type="checkbox" id="toggle-alert27" checked> Show recent alerts</label>
+      <div id="legend-alert27"></div>
+      <p class="small" id="alert27-text">Forest with a GLAD-L or RADD deforestation alert since 1 January 2026. Alerts
+        can be false alarms; these pixels are not ranked again.</p>
+      <h3>Forecast 2025 and what it caught</h3>
+      <p class="small" style="margin-left:0" id="text25">The 2025 forecast, made with data up to 2024: every forest
+        pixel ranked by predicted risk; the riskiest 10 % are shown.</p>
+      <label><input type="checkbox" id="toggle-risk25"> Show predicted risk 2025</label>
       <div id="legend25"></div>
-      <h3>2025: caught and missed</h3>
-      <p id="caught-text">Primary-forest loss recorded for 2025, coloured by where the 2025 forecast had ranked it.</p>
+      <p class="small" style="margin-left:0" id="caught-text">Primary-forest loss recorded for 2025, coloured by where the 2025 forecast had ranked it.</p>
       <label><input type="checkbox" id="toggle-caught"> Show observed loss 2025</label>
       <div id="legend-caught"></div>
       <h3>Mill exposure 2025</h3>
@@ -42,11 +50,6 @@
       <label><input type="checkbox" id="toggle-millexp"> Mills by expected clearing within 50 km</label>
       <div id="legend-millexp"></div>
       <p class="small" id="millexp-note"></p>
-      <h3>Forecast 2027</h3>
-      <label class="disabled"><input type="checkbox" id="toggle-risk27" disabled> Predicted risk 2027
-        <span class="tag">coming soon</span></label>
-      <p class="small">To be issued in January 2027, with data up to December 2026, including the latest deforestation
-        alerts.</p>
       <h3>Context layers</h3>
       <div id="context-layers"></div>
       <div class="meta" id="meta">Loading data…</div>
