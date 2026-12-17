@@ -59,6 +59,16 @@ nav.site a.active { color: var(--accent); border-bottom: 2px solid var(--accent)
 .meta { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
 .panel p.small { font-size: 0.8rem; color: var(--muted); margin: 2px 0 4px 26px; }
 .panel label.disabled { color: var(--muted); cursor: default; }
+.panel p.sub { font-size: 0.8rem; color: var(--muted); margin: 0 0 2px; }
+.legend-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 2px 0 0 26px; font-size: 0.76rem;
+  color: var(--ink-2); }
+.legend-inline .legend-row { margin: 0; gap: 4px; }
+.legend-inline .swatch { width: 12px; height: 10px; }
+.panel details { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; }
+.panel summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+.panel details label { margin-top: 6px; }
+.info { color: var(--muted); cursor: help; font-size: 0.85em; font-weight: normal; }
+.info:hover, .info:focus { color: var(--ink-2); outline: none; }
 .tag { font-size: 0.7rem; padding: 1px 6px; border-radius: 9px; background: var(--line); color: var(--ink-2); }
 /* validation page: boxes, placeholder, capture chart */
 .callout { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent);

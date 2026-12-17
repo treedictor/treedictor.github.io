@@ -20,11 +20,12 @@
       <a href="about.html">About</a>
     </nav>
   </header>
-  <div class="banner">Prototype, not public. Figures come from the 2025 forecast, made with data up to 2024.</div>
+  <div class="banner" id="banner">Prototype, not public.</div>
   <main class="page wide">
-    <h1>Palm oil mills by expected forest clearing, 2025</h1>
-    <p>For each palm oil mill on mainland Sumatra and Kalimantan, the table adds up the primary-forest clearing the 2025
-      forecast expected within 50 km of the mill, next to the clearing actually recorded in 2025 and in 2022–2024.
+    <h1 id="title">Palm oil mills by expected forest clearing</h1>
+    <p>For each palm oil mill on mainland Sumatra and Kalimantan, the table adds up the primary-forest clearing the
+      forecast expects within 50 km of the mill, next to recent deforestation alerts (2027) or the clearing actually
+      recorded (2025), and the clearing of the past years.
       Where several mills lie within 50 km of the same land, that land is split among them, the closer mill taking the
       larger part, so no hectare is counted twice. The 50 km radius is a common proxy for a mill's sourcing area:
       fresh fruit bunches must reach the mill within a day or two of harvest. Click a column to sort, or a mill to see
@@ -47,23 +48,15 @@
     </div>
 
     <div class="table-tools">
+      <select id="year" aria-label="Forecast year"><option value="2027">Forecast 2027</option>
+        <option value="2025">Forecast 2025 (with recorded clearing)</option></select>
       <input type="search" id="q" placeholder="Search mill, company, group or province" aria-label="Search">
       <select id="prov" aria-label="Province"><option value="">All provinces</option></select>
       <span class="note" id="count"></span>
     </div>
     <div class="table-scroll">
       <table id="mills" class="sortable">
-        <thead><tr>
-          <th data-k="rank" class="num">#</th>
-          <th data-k="name">Mill</th>
-          <th data-k="group">Group / company</th>
-          <th data-k="province">Province</th>
-          <th data-k="rspo">RSPO</th>
-          <th data-k="exp_ha" class="num">Expected clearing 2025 (ha)</th>
-          <th data-k="real_ha" class="num">Recorded clearing 2025 (ha)</th>
-          <th data-k="back_ha" class="num">Clearing 2022–2024 (ha)</th>
-          <th data-k="prim_ha" class="num">Primary forest left (ha)</th>
-        </tr></thead>
+        <thead><tr></tr></thead>
         <tbody><tr><td colspan="9">Loading…</td></tr></tbody>
       </table>
     </div>

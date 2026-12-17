@@ -194,7 +194,7 @@
   document.getElementById('legend27').innerHTML = CLASSES27.map(c =>
     `<div class="legend-row"><span class="swatch" style="background:${c.color}"></span>${c.label}</div>`).join('');
   document.getElementById('legend-alert27').innerHTML = '<div class="legend-row"><span class="swatch" ' +
-    'style="background:#374151"></span>Recent alert (GLAD-L or RADD)</div>';
+    'style="background:#0891b2"></span>Alert since 1 Jan 2026 (GLAD-L or RADD)</div>';
   const CLASSES25 = [{ label: 'Top 1 % of forest', color: '#7f1d1d' }, { label: '1–5 %', color: '#dc2626' },
                      { label: '5–10 %', color: '#fca5a5' }];
   document.getElementById('legend25').innerHTML = CLASSES25.map(c =>
@@ -209,19 +209,33 @@
   // mill exposure: sequential purple, light to dark (as Claude_245's palette)
   const HEAT = ['#e9d5ff', '#c4a0f5', '#9366dc', '#6b21a8', '#3b0764'];
   const heatLegend = (breaks, unit) => breaks.map((b, i) => `<div class="legend-row"><span class="swatch" ` +
-    `style="background:${HEAT[i]}"></span>${i < breaks.length - 1 ? `${b}–${breaks[i + 1]}` : `≥ ${b}`} ${unit}</div>`).join('');
+    `style="background:${HEAT[i]}"></span>${i < breaks.length - 1 ? `${b}–${breaks[i + 1]}` : `≥ ${b}`}</div>`).join('') +
+    `<span class="ci">${unit}</span>`;
+  const millLegend = q => ['lowest fifth', '2nd', '3rd', '4th', 'highest fifth'].map((l, i) => `<div class="legend-row" ` +
+    `title="${i === 0 ? `< ${q[0]}` : i === 4 ? `≥ ${q[3]}` : `${q[i - 1]}–${q[i]}`} ha"><span class="dot" ` +
+    `style="background:${HEAT[i]}"></span>${l}</div>`).join('');
   fetch(DATA + 'mills_exposure_2025_meta.json').then(r => r.ok ? r.json() : null).then(m => {
     if (!m) return;
     document.getElementById('legend-heat').innerHTML = heatLegend(m.class_breaks_ha_per_km2, 'ha / km²');
-    const q = m.mill_quintile_breaks_ha;
-    document.getElementById('legend-millexp').innerHTML = ['lowest fifth', 'second', 'middle', 'fourth', 'highest fifth']
-      .map((l, i) => `<div class="legend-row"><span class="dot" style="background:${HEAT[i]}"></span>${l}` +
-                     ` <span class="ci">${i === 0 ? `< ${q[0]}` : i === 4 ? `≥ ${q[3]}` : `${q[i - 1]}–${q[i]}`} ha</span></div>`).join('');
-    document.getElementById('millexp-note').textContent = `${m.mills.toLocaleString()} mills (${m.mill_list}). Checked ` +
-      `against the clearing recorded in 2025: this ranks mills about as well as past clearing nearby does (rank ` +
-      `correlation ${m.rho_forward.toFixed(2)} vs ${m.rho_backward.toFixed(2)}); its value lies in showing where around a mill ` +
-      `clearing is likely.`;
+    document.getElementById('legend-millexp').innerHTML = millLegend(m.mill_quintile_breaks_ha);
+    document.getElementById('info-millexp').title = `${m.mills.toLocaleString()} mills (${m.mill_list}), coloured by ` +
+      `the clearing the 2025 forecast expected within 50 km. Checked against the clearing recorded in 2025: this ranks ` +
+      `mills about as well as past clearing nearby does (rank correlation ${m.rho_forward.toFixed(2)} vs ` +
+      `${m.rho_backward.toFixed(2)}); its value lies in showing where around a mill clearing is likely.`;
   }).catch(() => {});
+  fetch(DATA + 'mills_exposure_2027_meta.json').then(r => r.ok ? r.json() : null).then(m => {
+    if (!m) return;
+    document.getElementById('legend-heat27').innerHTML = heatLegend(m.class_breaks_ha_per_km2, 'ha / km²');
+    document.getElementById('legend-millexp27').innerHTML = millLegend(m.mill_quintile_breaks_ha);
+    document.getElementById('info-millexp27').title = `${m.mills.toLocaleString()} palm oil mills (${m.mill_list}), ` +
+      `coloured by the primary-forest clearing expected within 50 km in ${m.year} (standing forest; land shared among ` +
+      `nearby mills, the closer mill taking more). Click a mill for details; all mills ranked on the Mills page.`;
+  }).catch(() => {});
+  // legends only for the layers that are switched on (keeps the panel short)
+  const syncLegends = () => document.querySelectorAll('.legend-inline[data-for]').forEach(d => {
+    d.style.display = document.getElementById(d.dataset.for).checked ? '' : 'none'; });
+  document.querySelectorAll('.panel input[type=checkbox]').forEach(el => el.addEventListener('change', syncLegends));
+  syncLegends();
   const ctxEl = document.getElementById('context-layers');
   ctxEl.innerHTML = CONTEXT.map(c => `<label><input type="checkbox" data-ctx="${c.id}"> ${c.label}</label>` +
     `<div class="ctx-legend">${c.legend}</div>`).join('');
@@ -249,27 +263,32 @@
     document.getElementById('banner').textContent = `Prototype, not public. ${kind} for ${m.year}, data as of ` +
       `${fmtDate(m.data_as_of)}${m.preliminary ? ' (the first regular issue follows on 1 Jan 2027)' : `, issued ` +
       `${fmtDate(m.issue_date)}`}. The 2025 forecast and what it caught and missed remain as layers.`;
-    document.getElementById('text27').textContent = `${kind}: every pixel of standing forest (28 m) ranked by ` +
-      `predicted risk of primary-forest clearing in ${m.year}. The riskiest 10 % are shown.`;
-    document.getElementById('alert27-text').textContent = `Forest with a GLAD-L or RADD deforestation alert since ` +
+    document.getElementById('sub27').textContent = `${kind} · data as of ${fmtDate(m.data_as_of)}`;
+    document.getElementById('info27').title = `${kind}: every pixel of standing forest (28 m) ranked by the predicted ` +
+      `risk of primary-forest clearing in ${m.year}. The riskiest 10 % are shown; pixels with a recent alert are ` +
+      `shown as alerts instead.`;
+    document.getElementById('info-alert27').title = `Forest with a GLAD-L or RADD deforestation alert since ` +
       `${fmtDate(m.alerts_since)} (${(m.alerted_pixels / 1e6).toFixed(1)} million pixels). Alerts can be false ` +
       `alarms; these pixels are not ranked again.`;
-    metaEl.textContent = `Model ${m.model_version}: gradient-boosted trees on forest maps (Hansen ${m.hansen}, ` +
-      `TMF ${m.tmf}) and deforestation alerts (GLAD-L, RADD); ` +
-      `alerts as of ${fmtDate(m.data_as_of)}. Backtest (forecast for 2025 issued with January 2025 data): the ` +
-      `riskiest 5 % of standing forest plus recent alerts contained ${Math.round(100 * v.top5_standing_plus_alerts)} % ` +
-      `of the primary-forest loss of 2025 (riskiest 5 % of all forest: ${Math.round(100 * v.top5_all_forest)} %).`;
+    document.querySelector('#legend-alert27 .legend-row').lastChild.textContent = `Alert since ${fmtDate(m.alerts_since)}`;
+    metaEl.textContent = `Model ${m.model_version}; backtest: top 5 % + alerts caught ` +
+      `${Math.round(100 * v.top5_standing_plus_alerts)} % of 2025 loss.`;
+    document.getElementById('info-meta').title = `Model ${m.model_version}: gradient-boosted trees on forest maps ` +
+      `(Hansen ${m.hansen}, TMF ${m.tmf}) and deforestation alerts (GLAD-L, RADD), alerts as of ` +
+      `${fmtDate(m.data_as_of)}. Backtest (forecast for 2025 issued with January 2025 data): the riskiest 5 % of ` +
+      `standing forest plus recent alerts contained ${Math.round(100 * v.top5_standing_plus_alerts)} % of the ` +
+      `primary-forest loss of 2025 (riskiest 5 % of all forest: ${Math.round(100 * v.top5_all_forest)} %).`;
   }).catch(() => { metaEl.textContent = 'The 2027 forecast is not published yet.'; });
   fetch(DATA + 'risk_2025_meta.json').then(r => r.ok ? r.json() : null).then(m => {
     if (!m) return;
-    document.getElementById('text25').textContent = `The 2025 forecast, made with data up to ${m.data_until}: every ` +
+    document.getElementById('info25').title = `The 2025 forecast, made with data up to ${m.data_until}: every ` +
       `forest pixel ranked by predicted risk; the riskiest 10 % are shown. Tested on 2024 over all forest: the ` +
       `riskiest 5 % caught ${Math.round(100 * m.validation_2024_wall_to_wall.top5)} % of primary-forest loss.`;
   }).catch(() => {});
   fetch(DATA + 'caught_2025_meta.json').then(r => r.ok ? r.json() : null).then(m => {
     if (!m) return;
     document.getElementById('legend-caught').innerHTML = caughtLegend(m);
-    document.getElementById('caught-text').textContent = `Primary-forest loss recorded for 2025 ` +
+    document.getElementById('info-caught').title = `Primary-forest loss recorded for 2025 ` +
       `(${Math.round(m.loss_ha / 1000).toLocaleString()} thousand ha), coloured by where the 2025 forecast had ranked it. ` +
       `${Math.round(100 * (m.caught_top5 + m.caught_5to10))} % fell in the riskiest 10 % of forest.`;
   }).catch(() => {});
@@ -278,6 +297,11 @@
   // 2026-12-15): declare maxzoom 10 so MapLibre over-zooms the zoom-10 tiles instead of requesting missing ones
   // (the 404s made the mills vanish when zoomed in, and failed tiles were not always re-requested when zooming out)
   const VEC_MAXZOOM = 10;
+  // mill dots: size grows gently with the exposure class (smaller than before, Anton 2026-12-17)
+  const MILL_PAINT = { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['+', 1.8, ['*', 0.35, ['get', 'cls']]],
+                                         10, ['+', 3.5, ['*', 0.7, ['get', 'cls']]]],
+                       'circle-color': ['match', ['get', 'cls'], 1, '#e9d5ff', 2, '#c4a0f5', 3, '#9366dc', 4, '#6b21a8', '#3b0764'],
+                       'circle-stroke-color': '#111827', 'circle-stroke-width': 0.7 };
   const show = (ids, on) => ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
   const CTX_LAYERS = {};
 
@@ -338,10 +362,14 @@
     map.addSource('millexp', { type: 'geojson', data: DATA + 'mills_exposure_2025.geojson',
                                attribution: 'Mills: Universal Mill List v20220531 (CC BY 4.0)' });
     map.addLayer({ id: 'millexp', type: 'circle', source: 'millexp', layout: { visibility: 'none' },
-                   paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['+', 2, ['*', 0.6, ['get', 'cls']]],
-                                              10, ['+', 4, ['*', 1.4, ['get', 'cls']]]],
-                            'circle-color': ['match', ['get', 'cls'], 1, HEAT[0], 2, HEAT[1], 3, HEAT[2], 4, HEAT[3], HEAT[4]],
-                            'circle-stroke-color': '#111827', 'circle-stroke-width': 0.8 } });
+                   paint: MILL_PAINT });
+    // 2027: expected clearing per km2 and mills (Claude_253, live issue)
+    map.addSource('heat27', { type: 'raster', url: 'pmtiles://' + DATA + 'exposure_2027.pmtiles', tileSize: 256 });
+    map.addLayer({ id: 'heat27', type: 'raster', source: 'heat27', layout: { visibility: 'none' },
+                   paint: { 'raster-resampling': 'linear', 'raster-opacity': 0.9 } }, 'ctx-mills');
+    map.addSource('millexp27', { type: 'geojson', data: DATA + 'mills_exposure_2027.geojson',
+                                 attribution: 'Mills: Universal Mill List v20220531 (CC BY 4.0)' });
+    map.addLayer({ id: 'millexp27', type: 'circle', source: 'millexp27', layout: { visibility: 'none' }, paint: MILL_PAINT });
 
     // focus mask: everything outside mainland Sumatra and Kalimantan in dark grey
     // tolerance 0: no per-tile simplification. Simplified rings overlapped at some zooms, and the overlap showed as a
@@ -354,6 +382,8 @@
 
     // toggles
     document.getElementById('toggle-risk27').addEventListener('change', e => show(['risk27'], e.target.checked));
+    document.getElementById('toggle-heat27').addEventListener('change', e => show(['heat27'], e.target.checked));
+    document.getElementById('toggle-millexp27').addEventListener('change', e => show(['millexp27'], e.target.checked));
     document.getElementById('toggle-alert27').addEventListener('change', e => show(['alert27'], e.target.checked));
     document.getElementById('toggle-risk25').addEventListener('change', e => show(['risk25'], e.target.checked));
     document.getElementById('toggle-caught').addEventListener('change', e => show(['caught25'], e.target.checked));
@@ -363,6 +393,8 @@
       show(CTX_LAYERS[e.target.dataset.ctx], e.target.checked)));
     // apply boxes ticked or unticked before the map finished loading
     show(['risk27'], document.getElementById('toggle-risk27').checked);
+    show(['heat27'], document.getElementById('toggle-heat27').checked);
+    show(['millexp27'], document.getElementById('toggle-millexp27').checked);
     show(['alert27'], document.getElementById('toggle-alert27').checked);
     show(['risk25'], document.getElementById('toggle-risk25').checked);
     show(['caught25'], document.getElementById('toggle-caught').checked);
@@ -371,7 +403,7 @@
     ctxEl.querySelectorAll('input[data-ctx]').forEach(el => show(CTX_LAYERS[el.dataset.ctx], el.checked));
 
     // popups: the topmost clickable feature
-    const CLICK = ['millexp', 'ctx-mills', 'ctx-wdpa-fill'];
+    const CLICK = ['millexp27', 'millexp', 'ctx-mills', 'ctx-wdpa-fill'];
     const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     map.on('click', e => {
       const layers = CLICK.filter(id => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
@@ -380,7 +412,13 @@
       const p = f.properties;
       let html;
       const ha = v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 });
-      if (f.layer.id === 'millexp') {
+      if (f.layer.id === 'millexp27') {
+        html = `<strong>${esc(p.name)}</strong><br>Company: ${esc(p.company)}<br>RSPO: ${esc(p.rspo)}<br>` +
+               `Within 50 km (shared with nearby mills):<br>expected clearing 2027: ${ha(p.exp_ha)} ha<br>` +
+               `recent alerts: ${ha(p.alert_ha)} ha<br>clearing 2023–2025: ${ha(p.back_ha)} ha<br>` +
+               `primary forest end of 2025: ${ha(p.prim_ha)} ha<br><a href="mills.html">All mills ranked</a>` +
+               `<br><span class="ci">Primary forest only; risk is not wrongdoing; Universal Mill List 2022</span>`;
+      } else if (f.layer.id === 'millexp') {
         html = `<strong>${esc(p.name)}</strong><br>Company: ${esc(p.company)}<br>RSPO: ${esc(p.rspo)}<br>` +
                `Within 50 km (shared with nearby mills):<br>expected clearing 2025: ${ha(p.exp_ha)} ha<br>` +
                `recorded clearing 2025: ${ha(p.real_ha)} ha<br>clearing 2022–2024: ${ha(p.back_ha)} ha<br>` +
@@ -396,19 +434,26 @@
       new maplibregl.Popup({ closeButton: true }).setLngLat(e.lngLat).setHTML(html).addTo(map);
     });
     // deep link from the mills page: index.html?mill=<uml_id> zooms to the mill and opens its popup
-    const millId = new URLSearchParams(location.search).get('mill');
-    if (millId) fetch(DATA + 'mills_exposure_2025.geojson').then(r => r.json()).then(g => {
+    // (&year=2025 for the 2025 layers; default 2027)
+    const qs = new URLSearchParams(location.search), millId = qs.get('mill'), y25 = qs.get('year') === '2025';
+    if (millId) fetch(DATA + `mills_exposure_${y25 ? 2025 : 2027}.geojson`).then(r => r.json()).then(g => {
       const f = g.features.find(x => x.properties.uml_id === millId);
       if (!f) return;
-      document.getElementById('toggle-millexp').checked = true;
-      document.getElementById('toggle-heat').checked = true;
-      show(['millexp', 'heat25'], true);
+      const [tm, th, lm, lh] = y25 ? ['toggle-millexp', 'toggle-heat', 'millexp', 'heat25']
+                                   : ['toggle-millexp27', 'toggle-heat27', 'millexp27', 'heat27'];
+      document.getElementById(tm).checked = true;
+      document.getElementById(th).checked = true;
+      if (y25) document.querySelector('.panel details').open = true;
+      syncLegends();
+      show([lm, lh], true);
       map.jumpTo({ center: f.geometry.coordinates, zoom: 10 });
       const p = f.properties;
+      const ha0 = v => Math.round(v).toLocaleString();
       new maplibregl.Popup({ closeButton: true }).setLngLat(f.geometry.coordinates).setHTML(
         `<strong>${esc(p.name)}</strong><br>Company: ${esc(p.company)}<br>Within 50 km (shared with nearby mills):<br>` +
-        `expected clearing 2025: ${Math.round(p.exp_ha).toLocaleString()} ha<br>recorded clearing 2025: ` +
-        `${Math.round(p.real_ha).toLocaleString()} ha<br><span class="ci">Risk is not wrongdoing</span>`).addTo(map);
+        (y25 ? `expected clearing 2025: ${ha0(p.exp_ha)} ha<br>recorded clearing 2025: ${ha0(p.real_ha)} ha`
+             : `expected clearing 2027: ${ha0(p.exp_ha)} ha<br>recent alerts: ${ha0(p.alert_ha)} ha`) +
+        `<br><span class="ci">Risk is not wrongdoing</span>`).addTo(map);
     }).catch(() => {});
     map.on('mousemove', e => {
       const layers = CLICK.filter(id => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none');

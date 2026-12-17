@@ -25,34 +25,32 @@
   <div class="map-wrap">
     <div id="map"></div>
     <div class="panel">
-      <h2>Risk of primary-forest clearing, 2027</h2>
-      <p id="text27">Every pixel of standing forest (28 m) ranked by predicted risk of clearing in 2027. The riskiest
-        10 % are shown.</p>
-      <label><input type="checkbox" id="toggle-risk27" checked> Show predicted risk 2027</label>
-      <div id="legend27"></div>
-      <label><input type="checkbox" id="toggle-alert27" checked> Show recent alerts</label>
-      <div id="legend-alert27"></div>
-      <p class="small" id="alert27-text">Forest with a GLAD-L or RADD deforestation alert since 1 January 2026. Alerts
-        can be false alarms; these pixels are not ranked again.</p>
-      <h3>Forecast 2025 and what it caught</h3>
-      <p class="small" style="margin-left:0" id="text25">The 2025 forecast, made with data up to 2024: every forest
-        pixel ranked by predicted risk; the riskiest 10 % are shown.</p>
-      <label><input type="checkbox" id="toggle-risk25"> Show predicted risk 2025</label>
-      <div id="legend25"></div>
-      <p class="small" style="margin-left:0" id="caught-text">Primary-forest loss recorded for 2025, coloured by where the 2025 forecast had ranked it.</p>
-      <label><input type="checkbox" id="toggle-caught"> Show observed loss 2025</label>
-      <div id="legend-caught"></div>
-      <h3>Mill exposure 2025</h3>
-      <p class="small" style="margin-left:0">Expected primary-forest clearing from the 2025 forecast, around palm oil
-        mills.</p>
-      <label><input type="checkbox" id="toggle-heat"> Expected clearing per km²</label>
-      <div id="legend-heat"></div>
-      <label><input type="checkbox" id="toggle-millexp"> Mills by expected clearing within 50 km</label>
-      <div id="legend-millexp"></div>
-      <p class="small" id="millexp-note"></p>
-      <h3>Context layers</h3>
-      <div id="context-layers"></div>
-      <div class="meta" id="meta">Loading data…</div>
+      <h2>Risk of clearing, 2027 <span class="info" id="info27" tabindex="0" title="Every pixel of standing forest (28 m) ranked by the predicted risk of primary-forest clearing in 2027. The riskiest 10 % are shown.">ⓘ</span></h2>
+      <p class="sub" id="sub27">Loading…</p>
+      <label><input type="checkbox" id="toggle-risk27" checked> Predicted risk</label>
+      <div class="legend-inline" data-for="toggle-risk27" id="legend27"></div>
+      <label><input type="checkbox" id="toggle-alert27" checked> Recent alerts <span class="info" id="info-alert27" tabindex="0" title="Forest with a GLAD-L or RADD deforestation alert since 1 January 2026. Alerts can be false alarms; these pixels are not ranked again.">ⓘ</span></label>
+      <div class="legend-inline" data-for="toggle-alert27" id="legend-alert27"></div>
+      <label><input type="checkbox" id="toggle-heat27"> Expected clearing per km² <span class="info" tabindex="0" title="Expected primary-forest clearing in 2027 on standing forest, per km² (1 km cells).">ⓘ</span></label>
+      <div class="legend-inline" data-for="toggle-heat27" id="legend-heat27"></div>
+      <label><input type="checkbox" id="toggle-millexp27"> Mills by expected clearing <span class="info" id="info-millexp27" tabindex="0" title="Palm oil mills coloured by the clearing expected within 50 km in 2027 (land shared among nearby mills). Click a mill for details; all mills ranked on the Mills page.">ⓘ</span></label>
+      <div class="legend-inline" data-for="toggle-millexp27" id="legend-millexp27"></div>
+      <details>
+        <summary>Forecast 2025 and what it caught</summary>
+        <label><input type="checkbox" id="toggle-risk25"> Predicted risk 2025 <span class="info" id="info25" tabindex="0" title="The 2025 forecast, made with data up to 2024: every forest pixel ranked by predicted risk; the riskiest 10 % are shown.">ⓘ</span></label>
+        <div class="legend-inline" data-for="toggle-risk25" id="legend25"></div>
+        <label><input type="checkbox" id="toggle-caught"> Recorded loss 2025, caught / missed <span class="info" id="info-caught" tabindex="0" title="Primary-forest loss recorded for 2025, coloured by where the 2025 forecast had ranked it.">ⓘ</span></label>
+        <div class="legend-inline" data-for="toggle-caught" id="legend-caught"></div>
+        <label><input type="checkbox" id="toggle-heat"> Expected clearing per km², 2025</label>
+        <div class="legend-inline" data-for="toggle-heat" id="legend-heat"></div>
+        <label><input type="checkbox" id="toggle-millexp"> Mills by expected clearing, 2025 <span class="info" id="info-millexp" tabindex="0" title="">ⓘ</span></label>
+        <div class="legend-inline" data-for="toggle-millexp" id="legend-millexp"></div>
+      </details>
+      <details>
+        <summary>Context layers</summary>
+        <div id="context-layers"></div>
+      </details>
+      <div class="meta"><span id="meta">Loading data…</span> <span class="info" id="info-meta" tabindex="0" title="">ⓘ</span></div>
     </div>
   </div>
   <script src="vendor/maplibre-gl/maplibre-gl.js"></script>
