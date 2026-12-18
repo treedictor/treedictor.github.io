@@ -28,7 +28,7 @@
       const c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y));
       return desc ? -c : c;
     });
-    tbody.innerHTML = sel.map(r => `<tr><td class="num">${r.rank}</td>` +
+    tbody.innerHTML = sel.map(r => `<tr${r.uml_id === millParam ? ' class="hl"' : ''}><td class="num">${r.rank}</td>` +
       `<td><a href="index.html?mill=${encodeURIComponent(r.uml_id)}${year === '2025' ? '&year=2025' : ''}">${esc(r.name)}</a></td>` +
       `<td>${esc(r.group)}${r.company && r.company !== r.group ? `<br><span class="ci">${esc(r.company)}</span>` : ''}</td>` +
       `<td>${esc(r.province)}</td><td>${esc(r.rspo.replace('RSPO ', ''))}</td>` +
@@ -52,7 +52,10 @@
   q.addEventListener('input', render);
   prov.addEventListener('change', render);
   yearSel.addEventListener('change', () => load(yearSel.value));
-  load('2027');
+  // link from a mill popup on the map: mills.html?mill=<uml_id>[&year=2025] shows that mill (search filled in)
+  const qs = new URLSearchParams(location.search), millParam = qs.get('mill');
+  if (qs.get('year') === '2025') yearSel.value = '2025';
+  load(yearSel.value);
 
   function load(y) {
   year = y; key = 'exp_ha'; desc = true;
@@ -74,6 +77,10 @@
         'first regular issue follows on 1 Jan 2027.'
       : `Prototype, not public. Figures come from the forecast for 2027${m ? `, issued ${d(m.issue_date)}` : ''}.`)
       : 'Prototype, not public. Figures come from the 2025 forecast, made with data up to 2024.';
+    if (millParam) {
+      const r = rows.find(x => x.uml_id === millParam);
+      if (r) { q.value = r.name; document.getElementById('count').dataset.mill = millParam; }
+    }
     if (y === '2027') {
       document.getElementById('mnote').textContent = `${rows.length.toLocaleString()} mills; together they account for ` +
         `${ha(tot('exp_ha'))} ha of expected primary-forest clearing in 2027 on standing forest and ${ha(tot('alert_ha'))} ha ` +

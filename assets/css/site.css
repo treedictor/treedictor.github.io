@@ -30,6 +30,9 @@ header.site {
 .brand { font-weight: 700; font-size: 1.25rem; letter-spacing: 0.01em; color: var(--ink); text-decoration: none;
   display: inline-flex; align-items: center; }
 .brand-mark { width: 28px; height: 28px; flex: none; margin-right: 7px; }
+.tagline { font-size: 0.85rem; color: var(--muted); margin-right: auto; padding-left: 4px; }
+.loss-range { display: flex; align-items: center; gap: 4px; width: 100%; font-size: 0.74rem; color: var(--ink-2); }
+.loss-range input[type=range] { width: 70px; margin: 0; }
 .brand span { color: var(--accent); }
 nav.site a { margin-left: 18px; text-decoration: none; color: var(--ink-2); font-weight: 500; }
 nav.site a.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
@@ -107,6 +110,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .ci { color: var(--muted); font-size: 0.85em; }
 .note { color: var(--ink-2); font-size: 0.9rem; }
 @media (max-width: 640px) {
+  .tagline { display: none; }
   nav.site a { margin-left: 12px; }
   /* phones: map first (most of the screen), panel as a normal block below it; scroll the page to reach it */
   .map-wrap { height: auto; min-height: 0; display: flex; flex-direction: column; }
@@ -135,3 +139,4 @@ table.fresh { max-width: 640px; }
 .year-tabs button { font: inherit; font-size: 0.85rem; padding: 4px 12px; border: 1px solid var(--line); border-radius: 14px;
   background: var(--surface); color: var(--ink-2); cursor: pointer; }
 .year-tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+tr.hl td { background: #fff6e0; }               /* mill opened from the map */

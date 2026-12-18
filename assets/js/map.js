@@ -28,9 +28,12 @@
   const GFW = 'https://tiles.globalforestwatch.org/';
 
   // ---- colours for decoded rasters ----
-  const LOSS_Y0 = 2001, LOSS_Y1 = 2025;
+  // newest loss year: Hansen publishes year Y in spring of Y+1 (GFW's 'latest' tiles follow), so from June the
+  // previous year is shown; no edit needed when the next version comes out
+  const NOW = new Date();
+  const LOSS_Y0 = 2001, LOSS_Y1 = NOW.getUTCFullYear() - (NOW.getUTCMonth() >= 5 ? 1 : 2);
   const LOSS_STOPS = [[2001, [68, 1, 84]], [2007, [59, 82, 139]], [2013, [33, 145, 140]], [2019, [94, 201, 98]],
-                      [2025, [253, 231, 37]]];                    // viridis: early = dark purple, recent = yellow
+                      [LOSS_Y1, [253, 231, 37]]];                 // viridis: early = dark purple, recent = yellow
   function lossColor(y) {
     for (let k = 1; k < LOSS_STOPS.length; k++) {
       const [y0, c0] = LOSS_STOPS[k - 1], [y1, c1] = LOSS_STOPS[k];
@@ -43,10 +46,10 @@
   const ALERT_DAYS_CUTOFF = (Date.now() - Date.UTC(2014, 11, 31)) / 86400000 - 365;     // last 12 months only
 
   const DECODERS = {
-    loss(d, z) {
+    loss(d, z, f0 = LOSS_Y0, f1 = LOSS_Y1) {                    // f0-f1: years chosen with the slider
       for (let i = 0; i < d.length; i += 4) {
         const r = d[i], b = d[i + 2];
-        if (d[i + 3] === 0 || r === 0 || b < LOSS_Y0 - 2000 || b > LOSS_Y1 - 2000) { d[i + 3] = 0; continue; }
+        if (d[i + 3] === 0 || r === 0 || b < f0 - 2000 || b > f1 - 2000) { d[i + 3] = 0; continue; }
         const c = LOSS_LUT[b];
         d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2];
         d[i + 3] = z >= 12 ? 235 : Math.min(235, 90 + r * 8);
@@ -139,12 +142,12 @@
     alerts: GFW + 'gfw_integrated_alerts/latest/default/{z}/{x}/{y}.png'
   };
   maplibregl.addProtocol('gfwdecode', async (params, abort) => {
-    const [, kind, z, x, y] = params.url.match(/^gfwdecode:\/\/([a-z]+)\/(\d+)\/(\d+)\/(\d+)/);
+    const [, kind, z, x, y, f0, f1] = params.url.match(/^gfwdecode:\/\/([a-z]+)\/(\d+)\/(\d+)\/(\d+)(?:\?f=(\d+)-(\d+))?/);
     const res = await fetch(DECODE_SRC[kind].replace('{z}', z).replace('{x}', x).replace('{y}', y), { signal: abort.signal });
     if (!res.ok) return { data: await emptyTile() };
     const img = await decodePNG(await res.arrayBuffer());
     if (!img) return { data: await emptyTile() };
-    DECODERS[kind](img.data, Number(z));
+    DECODERS[kind](img.data, Number(z), ...(f0 ? [Number(f0), Number(f1)] : []));
     const cv = new OffscreenCanvas(img.w, img.h);
     cv.getContext('2d').putImageData(new ImageData(img.data, img.w, img.h), 0, 0);
     return { data: await (await cv.convertToBlob({ type: 'image/png' })).arrayBuffer() };
@@ -153,25 +156,16 @@
   // ---- context layers (drawn below the risk cells; mills above) ----
   const SRC_GNW = ', accessed through Global Nature Watch';
   const CONTEXT = [
-    { id: 'tc2000', label: 'Tree cover 2000 (≥ 30 % canopy)', kind: 'raster',
-      tiles: GFW + 'umd_tree_cover_density_2000/v1.8/tcd_30/{z}/{x}/{y}.png', opacity: 0.55,
-      legend: '<span class="swatch" style="background:#97bd3d"></span>Hansen/UMD',
-      attribution: 'Tree cover 2000: Hansen/UMD/Google/USGS/NASA' + SRC_GNW + ' (CC BY 4.0)' },
     { id: 'primary', label: 'Primary forest 2001', kind: 'raster', tiles: 'gfwdecode://primary/{z}/{x}/{y}', opacity: 0.8,
       legend: '<span class="swatch" style="background:#156534"></span>Turubanova et al. 2018 (UMD)',
       attribution: 'Primary forest 2001: Turubanova et al. 2018, UMD' + SRC_GNW },
-    { id: 'gain', label: 'Tree cover gain 2000–2020', kind: 'raster', tiles: 'gfwdecode://gain/{z}/{x}/{y}', opacity: 0.9,
-      legend: '<span class="swatch" style="background:#14b8a6"></span>Hansen/UMD',
-      attribution: 'Tree cover gain: Hansen/UMD/Google/USGS/NASA' + SRC_GNW + ' (CC BY 4.0)' },
     { id: 'loss', label: `Tree cover loss ${LOSS_Y0}–${LOSS_Y1}, by year`, kind: 'raster', tiles: 'gfwdecode://loss/{z}/{x}/{y}',
       opacity: 0.95, legend: '<span class="grad-box"><span class="gradient"></span><span class="grad-labels"><span>' +
-      LOSS_Y0 + '</span><span>' + Math.round((LOSS_Y0 + LOSS_Y1) / 2) + '</span><span>' + LOSS_Y1 + '</span></span></span>',
+      LOSS_Y0 + '</span><span>' + Math.round((LOSS_Y0 + LOSS_Y1) / 2) + '</span><span>' + LOSS_Y1 + '</span></span></span>' +
+      `<span class="loss-range">Years <input type="range" id="loss-f0" min="${LOSS_Y0}" max="${LOSS_Y1}" value="${LOSS_Y0}" ` +
+      `aria-label="First year"><input type="range" id="loss-f1" min="${LOSS_Y0}" max="${LOSS_Y1}" value="${LOSS_Y1}" ` +
+      `aria-label="Last year"><span id="loss-lab">${LOSS_Y0}–${LOSS_Y1}</span></span>`,
       attribution: 'Tree cover loss: Hansen/UMD/Google/USGS/NASA' + SRC_GNW + ' (CC BY 4.0)' },
-    { id: 'alerts', label: 'Integrated deforestation alerts, last 12 months', kind: 'raster',
-      tiles: 'gfwdecode://alerts/{z}/{x}/{y}', opacity: 1,
-      legend: '<span class="swatch" style="background:#d6006e"></span>high confidence ' +
-              '<span class="swatch" style="background:#f48fba;margin-left:6px"></span>low',
-      attribution: 'Integrated deforestation alerts (GLAD-L, GLAD-S2, RADD)' + SRC_GNW + ' (CC BY 4.0)' },
     { id: 'wdpa', label: 'Protected areas (WDPA)', kind: 'vector', layer: 'wdpa_protected_areas',
       tiles: GFW + 'wdpa_protected_areas/v202512/default/{z}/{x}/{y}.pbf',
       legend: '<span class="swatch" style="background:rgba(217,119,6,.25);border:1.5px solid #d97706"></span>UNEP-WCMC/IUCN',
@@ -194,7 +188,7 @@
   document.getElementById('legend27').innerHTML = CLASSES27.map(c =>
     `<div class="legend-row"><span class="swatch" style="background:${c.color}"></span>${c.label}</div>`).join('');
   document.getElementById('legend-alert27').innerHTML = '<div class="legend-row"><span class="swatch" ' +
-    'style="background:#0891b2"></span>Alert since 1 Jan 2026 (GLAD-L or RADD)</div>';
+    'style="background:#f97316"></span>Alert since 1 Jan 2026 (GLAD-L or RADD)</div>';
   const CLASSES25 = [{ label: 'Top 1 % of forest', color: '#7f1d1d' }, { label: '1–5 %', color: '#dc2626' },
                      { label: '5–10 %', color: '#fca5a5' }];
   document.getElementById('legend25').innerHTML = CLASSES25.map(c =>
@@ -202,7 +196,7 @@
   // observed loss 2025 by the forecast's class (colours as in Claude_243's palette)
   const CAUGHT = [{ key: 'caught_top5', label: 'Caught, riskiest 5 %', color: '#1d4ed8' },
                   { key: 'caught_5to10', label: 'Caught, riskiest 5–10 %', color: '#93c5fd' },
-                  { key: 'missed', label: 'Missed (outside top 10 %)', color: '#ea580c' }];
+                  { key: 'missed', label: 'Missed (outside top 10 %)', color: '#374151' }];
   const caughtLegend = m => CAUGHT.map(c => `<div class="legend-row"><span class="swatch" style="background:${c.color}">` +
     `</span>${c.label}${m ? ` <span class="ci">${Math.round(100 * m[c.key])} %</span>` : ''}</div>`).join('');
   document.getElementById('legend-caught').innerHTML = caughtLegend(null);
@@ -302,6 +296,49 @@
                                          10, ['+', 3.5, ['*', 0.7, ['get', 'cls']]]],
                        'circle-color': ['match', ['get', 'cls'], 1, '#e9d5ff', 2, '#c4a0f5', 3, '#9366dc', 4, '#6b21a8', '#3b0764'],
                        'circle-stroke-color': '#111827', 'circle-stroke-width': 0.7 };
+  // ---- click on the map: risk class / recent alert of the pixel (read from the PMTiles PNG at that point) ----
+  const PM27 = { risk: new pmtiles.PMTiles(DATA + 'risk_2027.pmtiles'), alert: new pmtiles.PMTiles(DATA + 'alerted_2027.pmtiles') };
+  const RISK_RGB = { '127,29,29': 'Top 1 % of standing forest', '220,38,38': 'Riskiest 1–5 % of standing forest',
+                     '252,165,165': 'Riskiest 5–10 % of standing forest' };
+  let META27 = null;
+  fetch(DATA + 'risk_2027_meta.json').then(r => r.ok ? r.json() : null).then(m => { META27 = m; }).catch(() => {});
+  async function tilePixel(src, lngLat, z) {
+    const n = 2 ** z, fx = (lngLat.lng + 180) / 360 * n;
+    const fy = (1 - Math.asinh(Math.tan(lngLat.lat * Math.PI / 180)) / Math.PI) / 2 * n;
+    const r = await src.getZxy(z, Math.floor(fx), Math.floor(fy));
+    if (!r || !r.data) return null;
+    const bmp = await createImageBitmap(new Blob([r.data], { type: 'image/png' }));
+    const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d');
+    cx.drawImage(bmp, 0, 0);
+    const d = cx.getImageData(Math.min(bmp.width - 1, Math.floor((fx % 1) * bmp.width)),
+                              Math.min(bmp.height - 1, Math.floor((fy % 1) * bmp.height)), 1, 1).data;
+    return d[3] === 0 ? null : `${d[0]},${d[1]},${d[2]}`;
+  }
+  async function pixelInfo(lngLat) {
+    const on = id => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none';
+    if (!on('risk27') && !on('alert27')) return;
+    const zm = map.getZoom();
+    if (zm < 10) {
+      new maplibregl.Popup({ closeButton: true }).setLngLat(lngLat)
+        .setHTML('<span class="ci">Zoom in further to see the forecast for a single spot.</span>').addTo(map);
+      return;
+    }
+    const z = 12;                                                  // finest tiles (38 m; the forecast grid is 28 m)
+    const [rk, al] = await Promise.all([on('risk27') ? tilePixel(PM27.risk, lngLat, z) : null,
+                                        on('alert27') ? tilePixel(PM27.alert, lngLat, z) : null]);
+    const m = META27, since = m ? new Date(m.alerts_since + 'T00:00:00Z').toLocaleDateString('en-GB',
+      { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+    let html;
+    if (al) html = `<strong>Recent deforestation alert</strong><br>GLAD-L or RADD alert since ${since}; not ranked ` +
+                   `again (clearing may already be under way)`;
+    else if (rk && RISK_RGB[rk]) html = `<strong>${RISK_RGB[rk]}</strong><br>predicted risk of primary-forest ` +
+                                        `clearing in ${m ? m.year : 2027}`;
+    else html = `Not among the riskiest 10 % of standing forest${zm < 12 ? ' here' : ''}, or not forest`;
+    if (m) html += `<br><span class="ci">${m.preliminary ? 'Preliminary forecast' : 'Forecast'}, data as of ` +
+                   `${new Date(m.data_as_of + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}` +
+                   `; ${lngLat.lat.toFixed(4)}, ${lngLat.lng.toFixed(4)}</span>`;
+    new maplibregl.Popup({ closeButton: true }).setLngLat(lngLat).setHTML(html).addTo(map);
+  }
   const show = (ids, on) => ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
   const CTX_LAYERS = {};
 
@@ -368,7 +405,7 @@
     map.addLayer({ id: 'heat27', type: 'raster', source: 'heat27', layout: { visibility: 'none' },
                    paint: { 'raster-resampling': 'linear', 'raster-opacity': 0.9 } }, 'ctx-mills');
     map.addSource('millexp27', { type: 'geojson', data: DATA + 'mills_exposure_2027.geojson',
-                                 attribution: 'Mills: Universal Mill List v20220531 (CC BY 4.0)' });
+                                 attribution: 'Mills: Universal Mill List v202508 (CC BY 4.0)' });
     map.addLayer({ id: 'millexp27', type: 'circle', source: 'millexp27', layout: { visibility: 'none' }, paint: MILL_PAINT });
 
     // focus mask: everything outside mainland Sumatra and Kalimantan in dark grey
@@ -389,6 +426,15 @@
     document.getElementById('toggle-caught').addEventListener('change', e => show(['caught25'], e.target.checked));
     document.getElementById('toggle-heat').addEventListener('change', e => show(['heat25'], e.target.checked));
     document.getElementById('toggle-millexp').addEventListener('change', e => show(['millexp'], e.target.checked));
+    // tree cover loss: year range (the tiles are re-decoded with the chosen years)
+    const lf0 = document.getElementById('loss-f0'), lf1 = document.getElementById('loss-f1');
+    const lossRange = final => {
+      let a = Number(lf0.value), b = Number(lf1.value);
+      if (a > b) { if (document.activeElement === lf0) lf1.value = b = a; else lf0.value = a = b; }
+      document.getElementById('loss-lab').textContent = a === b ? `${a}` : `${a}–${b}`;
+      if (final && map.getSource('ctx-loss')) map.getSource('ctx-loss').setTiles([`gfwdecode://loss/{z}/{x}/{y}?f=${a}-${b}`]);
+    };
+    [lf0, lf1].forEach(el => { el.addEventListener('input', () => lossRange(false)); el.addEventListener('change', () => lossRange(true)); });
     ctxEl.querySelectorAll('input[data-ctx]').forEach(el => el.addEventListener('change', e =>
       show(CTX_LAYERS[e.target.dataset.ctx], e.target.checked)));
     // apply boxes ticked or unticked before the map finished loading
@@ -408,7 +454,7 @@
     map.on('click', e => {
       const layers = CLICK.filter(id => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
       const f = map.queryRenderedFeatures(e.point, { layers })[0];
-      if (!f) return;
+      if (!f) { pixelInfo(e.lngLat); return; }
       const p = f.properties;
       let html;
       const ha = v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 });
@@ -416,13 +462,15 @@
         html = `<strong>${esc(p.name)}</strong><br>Company: ${esc(p.company)}<br>RSPO: ${esc(p.rspo)}<br>` +
                `Within 50 km (shared with nearby mills):<br>expected clearing 2027: ${ha(p.exp_ha)} ha<br>` +
                `recent alerts: ${ha(p.alert_ha)} ha<br>clearing 2023–2025: ${ha(p.back_ha)} ha<br>` +
-               `primary forest end of 2025: ${ha(p.prim_ha)} ha<br><a href="mills.html">All mills ranked</a>` +
-               `<br><span class="ci">Primary forest only; risk is not wrongdoing; Universal Mill List 2022</span>`;
+               `primary forest end of 2025: ${ha(p.prim_ha)} ha<br><a href="mills.html?mill=${encodeURIComponent(p.uml_id)}">` +
+               `This mill in the ranking</a>` +
+               `<br><span class="ci">Primary forest only; risk is not wrongdoing; Universal Mill List 2025</span>`;
       } else if (f.layer.id === 'millexp') {
         html = `<strong>${esc(p.name)}</strong><br>Company: ${esc(p.company)}<br>RSPO: ${esc(p.rspo)}<br>` +
                `Within 50 km (shared with nearby mills):<br>expected clearing 2025: ${ha(p.exp_ha)} ha<br>` +
                `recorded clearing 2025: ${ha(p.real_ha)} ha<br>clearing 2022–2024: ${ha(p.back_ha)} ha<br>` +
-               `primary forest end of 2024: ${ha(p.prim_ha)} ha<br><a href="mills.html">All mills ranked</a>` +
+               `primary forest end of 2024: ${ha(p.prim_ha)} ha<br><a href="mills.html?mill=${encodeURIComponent(p.uml_id)}` +
+               `&year=2025">This mill in the ranking</a>` +
                `<br><span class="ci">Primary forest only; risk is not wrongdoing; Universal Mill List 2022</span>`;
       } else if (f.layer.id === 'ctx-mills') {
         html = `<strong>${esc(p.mill_name)}</strong><br>Company: ${esc(p.parent_com)}<br>RSPO: ${esc(p.rspo_statu)}<br>` +
