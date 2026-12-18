@@ -188,7 +188,7 @@
   document.getElementById('legend27').innerHTML = CLASSES27.map(c =>
     `<div class="legend-row"><span class="swatch" style="background:${c.color}"></span>${c.label}</div>`).join('');
   document.getElementById('legend-alert27').innerHTML = '<div class="legend-row"><span class="swatch" ' +
-    'style="background:#f97316"></span>Alert since 1 Jan 2026 (GLAD-L or RADD)</div>';
+    'style="background:#1d4ed8"></span>Alert since 1 Jan 2026 (GLAD-L or RADD)</div>';
   const CLASSES25 = [{ label: 'Top 1 % of forest', color: '#7f1d1d' }, { label: '1–5 %', color: '#dc2626' },
                      { label: '5–10 %', color: '#fca5a5' }];
   document.getElementById('legend25').innerHTML = CLASSES25.map(c =>
