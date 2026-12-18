@@ -1,0 +1,37 @@
+{
+ "year": 2027,
+ "issue": "2027-01",
+ "issue_date": "2027-01-01",
+ "preliminary": true,
+ "data_as_of": "2026-12-16",
+ "glad_snapshot": "2026-12-16",
+ "radd_asof": "2026-12-10",
+ "alerts_since": "2026-01-01",
+ "model": "model B (Claude_239/252): Hansen + TMF + GLAD-L + RADD alerts",
+ "model_version": "v1.0",
+ "hansen": "GFC-2025-v1.13",
+ "tmf": "v1_2025",
+ "data_until": "2025",
+ "built": "2026-12-18",
+ "forest_pixels": 720907281,
+ "standing_pixels": 712168891,
+ "alerted_pixels": 8738390,
+ "thresholds": {
+  "top_1pct": 0.1661,
+  "top_5pct": 0.0417,
+  "top_10pct": 0.0189
+ },
+ "ranking": "standing forest (recent alerts excluded, shown as their own layer)",
+ "risk_sha256": "359759e2d747d004b5ce6aaf2a051eea5bbd5a10cedb180a53fb1a515a87c47a",
+ "alerted_sha256": "4980ecab3299514d6eb32547489457f1902dc69138b508146a3c1ad3109afdf0",
+ "minzoom": 5,
+ "maxzoom": 12,
+ "validation_backtest_2025": {
+  "issue": "2025-01",
+  "auc_all_forest": 0.946,
+  "top5_all_forest": 0.674,
+  "top5_standing": 0.6,
+  "loss_on_alerts": 0.084,
+  "top5_standing_plus_alerts": 0.684
+ }
+}

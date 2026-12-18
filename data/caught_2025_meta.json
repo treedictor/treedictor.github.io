@@ -1,0 +1,12 @@
+{
+ "year": 2025,
+ "built": "2026-12-18",
+ "minzoom": 5,
+ "maxzoom": 12,
+ "loss_px": 2464791,
+ "loss_ha": 195830,
+ "no_forecast_px": 0,
+ "caught_top5": 0.6873,
+ "caught_5to10": 0.1498,
+ "missed": 0.1629
+}

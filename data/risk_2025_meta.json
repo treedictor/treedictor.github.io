@@ -1,0 +1,27 @@
+{
+ "year": 2025,
+ "model": "primary-forest loss model (Claude_226, trained 2017-2024)",
+ "data_until": "2024",
+ "built": "2026-12-12",
+ "forest_pixels": 730569915,
+ "thresholds": {
+  "top_1pct": 0.056,
+  "top_5pct": 0.0116,
+  "top_10pct": 0.0047
+ },
+ "minzoom": 5,
+ "maxzoom": 12,
+ "validation_2024_wall_to_wall": {
+  "auc": 0.949,
+  "top1": 0.319,
+  "top5": 0.698,
+  "top10": 0.847
+ },
+ "validation_2025_vs_forest_foresight": {
+  "auc": 0.944,
+  "top5": 0.686,
+  "top10": 0.836,
+  "ff_may_auc": 0.861,
+  "ff_may_top5": 0.544
+ }
+}

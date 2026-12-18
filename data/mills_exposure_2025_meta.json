@@ -1,0 +1,25 @@
+{
+ "year": 2025,
+ "built": "2026-12-15",
+ "radius_km": 50,
+ "variant": "shared",
+ "mills": 1149,
+ "mill_list": "Universal Mill List v20220531 (CC BY 4.0)",
+ "class_breaks_ha_per_km2": [
+  0.05,
+  0.2,
+  0.5,
+  1.0,
+  2.0
+ ],
+ "mill_quintile_breaks_ha": [
+  22.0,
+  59.8,
+  114.5,
+  188.0
+ ],
+ "rho_forward": 0.913,
+ "rho_backward": 0.915,
+ "top10_share_forward": 0.488,
+ "top10_share_backward": 0.48
+}
