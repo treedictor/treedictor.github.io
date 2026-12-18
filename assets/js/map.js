@@ -32,8 +32,8 @@
   // previous year is shown; no edit needed when the next version comes out
   const NOW = new Date();
   const LOSS_Y0 = 2001, LOSS_Y1 = NOW.getUTCFullYear() - (NOW.getUTCMonth() >= 5 ? 1 : 2);
-  const LOSS_STOPS = [[2001, [68, 1, 84]], [2007, [59, 82, 139]], [2013, [33, 145, 140]], [2019, [94, 201, 98]],
-                      [LOSS_Y1, [253, 231, 37]]];                 // viridis: early = dark purple, recent = yellow
+  const LOSS_STOPS = [[2001, [253, 231, 37]], [2007, [94, 201, 98]], [2013, [33, 145, 140]], [2019, [59, 82, 139]],
+                      [LOSS_Y1, [68, 1, 84]]];                    // viridis reversed (Anton 2026-12-18): early = yellow, recent = dark purple
   function lossColor(y) {
     for (let k = 1; k < LOSS_STOPS.length; k++) {
       const [y0, c0] = LOSS_STOPS[k - 1], [y1, c1] = LOSS_STOPS[k];
@@ -162,9 +162,9 @@
     { id: 'loss', label: `Tree cover loss ${LOSS_Y0}–${LOSS_Y1}, by year`, kind: 'raster', tiles: 'gfwdecode://loss/{z}/{x}/{y}',
       opacity: 0.95, legend: '<span class="grad-box"><span class="gradient"></span><span class="grad-labels"><span>' +
       LOSS_Y0 + '</span><span>' + Math.round((LOSS_Y0 + LOSS_Y1) / 2) + '</span><span>' + LOSS_Y1 + '</span></span></span>' +
-      `<span class="loss-range">Years <input type="range" id="loss-f0" min="${LOSS_Y0}" max="${LOSS_Y1}" value="${LOSS_Y0}" ` +
-      `aria-label="First year"><input type="range" id="loss-f1" min="${LOSS_Y0}" max="${LOSS_Y1}" value="${LOSS_Y1}" ` +
-      `aria-label="Last year"><span id="loss-lab">${LOSS_Y0}–${LOSS_Y1}</span></span>`,
+      `<span class="loss-range">Show from <input type="number" id="loss-f0" min="${LOSS_Y0}" max="${LOSS_Y1}" step="1" ` +
+      `value="${LOSS_Y0}" aria-label="First year"> to <input type="number" id="loss-f1" min="${LOSS_Y0}" max="${LOSS_Y1}" ` +
+      `step="1" value="${LOSS_Y1}" aria-label="Last year"></span>`,
       attribution: 'Tree cover loss: Hansen/UMD/Google/USGS/NASA' + SRC_GNW + ' (CC BY 4.0)' },
     { id: 'wdpa', label: 'Protected areas (WDPA)', kind: 'vector', layer: 'wdpa_protected_areas',
       tiles: GFW + 'wdpa_protected_areas/v202512/default/{z}/{x}/{y}.pbf',
@@ -296,60 +296,6 @@
                                          10, ['+', 3.5, ['*', 0.7, ['get', 'cls']]]],
                        'circle-color': ['match', ['get', 'cls'], 1, '#e9d5ff', 2, '#c4a0f5', 3, '#9366dc', 4, '#6b21a8', '#3b0764'],
                        'circle-stroke-color': '#111827', 'circle-stroke-width': 0.7 };
-  // ---- click on the map: risk class / recent alert of the pixel (read from the PMTiles PNG at that point) ----
-  const PM27 = { risk: new pmtiles.PMTiles(DATA + 'risk_2027.pmtiles'), alert: new pmtiles.PMTiles(DATA + 'alerted_2027.pmtiles') };
-  // class colours of Claude_227's palette; matched to the nearest colour, because decoding semi-transparent PNG
-  // pixels can shift the RGB values by a few units (the 5-10 % class has alpha 200)
-  const RISK_CLASSES = [[[127, 29, 29], 'Top 1 % of standing forest'], [[220, 38, 38], 'Riskiest 1–5 % of standing forest'],
-                        [[252, 165, 165], 'Riskiest 5–10 % of standing forest']];
-  const riskClass = rgb => {
-    let best = null, bd = 1e9;
-    for (const [c, label] of RISK_CLASSES) {
-      const d = Math.abs(c[0] - rgb[0]) + Math.abs(c[1] - rgb[1]) + Math.abs(c[2] - rgb[2]);
-      if (d < bd) { bd = d; best = label; }
-    }
-    return bd <= 30 ? best : null;
-  };
-  let META27 = null;
-  fetch(DATA + 'risk_2027_meta.json').then(r => r.ok ? r.json() : null).then(m => { META27 = m; }).catch(() => {});
-  async function tilePixel(src, lngLat, z) {
-    const n = 2 ** z, fx = (lngLat.lng + 180) / 360 * n;
-    const fy = (1 - Math.asinh(Math.tan(lngLat.lat * Math.PI / 180)) / Math.PI) / 2 * n;
-    const r = await src.getZxy(z, Math.floor(fx), Math.floor(fy));
-    if (!r || !r.data) return null;
-    const bmp = await createImageBitmap(new Blob([r.data], { type: 'image/png' }),
-                                        { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-    const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d');
-    cx.drawImage(bmp, 0, 0);
-    const d = cx.getImageData(Math.min(bmp.width - 1, Math.floor((fx % 1) * bmp.width)),
-                              Math.min(bmp.height - 1, Math.floor((fy % 1) * bmp.height)), 1, 1).data;
-    return d[3] === 0 ? null : [d[0], d[1], d[2]];
-  }
-  async function pixelInfo(lngLat) {
-    const on = id => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none';
-    if (!on('risk27') && !on('alert27')) return;
-    const zm = map.getZoom();
-    if (zm < 10) {
-      new maplibregl.Popup({ closeButton: true }).setLngLat(lngLat)
-        .setHTML('<span class="ci">Zoom in further to see the forecast for a single spot.</span>').addTo(map);
-      return;
-    }
-    const z = 12;                                                  // finest tiles (38 m; the forecast grid is 28 m)
-    const [rk, al] = await Promise.all([on('risk27') ? tilePixel(PM27.risk, lngLat, z) : null,
-                                        on('alert27') ? tilePixel(PM27.alert, lngLat, z) : null]);
-    const m = META27, since = m ? new Date(m.alerts_since + 'T00:00:00Z').toLocaleDateString('en-GB',
-      { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
-    let html;
-    if (al) html = `<strong>Recent deforestation alert</strong><br>GLAD-L or RADD alert since ${since}; not ranked ` +
-                   `again (clearing may already be under way)`;
-    else if (rk && riskClass(rk)) html = `<strong>${riskClass(rk)}</strong><br>predicted risk of primary-forest ` +
-                                        `clearing in ${m ? m.year : 2027}`;
-    else html = `Not among the riskiest 10 % of standing forest${zm < 12 ? ' here' : ''}, or not forest`;
-    if (m) html += `<br><span class="ci">${m.preliminary ? 'Preliminary forecast' : 'Forecast'}, data as of ` +
-                   `${new Date(m.data_as_of + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}` +
-                   `; ${lngLat.lat.toFixed(4)}, ${lngLat.lng.toFixed(4)}</span>`;
-    new maplibregl.Popup({ closeButton: true }).setLngLat(lngLat).setHTML(html).addTo(map);
-  }
   const show = (ids, on) => ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
   const CTX_LAYERS = {};
 
@@ -439,13 +385,14 @@
     document.getElementById('toggle-millexp').addEventListener('change', e => show(['millexp'], e.target.checked));
     // tree cover loss: year range (the tiles are re-decoded with the chosen years)
     const lf0 = document.getElementById('loss-f0'), lf1 = document.getElementById('loss-f1');
-    const lossRange = final => {
-      let a = Number(lf0.value), b = Number(lf1.value);
-      if (a > b) { if (document.activeElement === lf0) lf1.value = b = a; else lf0.value = a = b; }
-      document.getElementById('loss-lab').textContent = a === b ? `${a}` : `${a}–${b}`;
-      if (final && map.getSource('ctx-loss')) map.getSource('ctx-loss').setTiles([`gfwdecode://loss/{z}/{x}/{y}?f=${a}-${b}`]);
+    const clampYear = v => Math.min(LOSS_Y1, Math.max(LOSS_Y0, Math.round(Number(v) || LOSS_Y0)));
+    const lossRange = changed => {
+      let a = clampYear(lf0.value), b = clampYear(lf1.value);
+      if (a > b) { if (changed === lf0) b = a; else a = b; }        // keep from <= to
+      lf0.value = a; lf1.value = b;
+      if (map.getSource('ctx-loss')) map.getSource('ctx-loss').setTiles([`gfwdecode://loss/{z}/{x}/{y}?f=${a}-${b}`]);
     };
-    [lf0, lf1].forEach(el => { el.addEventListener('input', () => lossRange(false)); el.addEventListener('change', () => lossRange(true)); });
+    [lf0, lf1].forEach(el => el.addEventListener('change', () => lossRange(el)));
     ctxEl.querySelectorAll('input[data-ctx]').forEach(el => el.addEventListener('change', e =>
       show(CTX_LAYERS[e.target.dataset.ctx], e.target.checked)));
     // apply boxes ticked or unticked before the map finished loading
@@ -465,7 +412,7 @@
     map.on('click', e => {
       const layers = CLICK.filter(id => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
       const f = map.queryRenderedFeatures(e.point, { layers })[0];
-      if (!f) { pixelInfo(e.lngLat); return; }
+      if (!f) return;
       const p = f.properties;
       let html;
       const ha = v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 });
