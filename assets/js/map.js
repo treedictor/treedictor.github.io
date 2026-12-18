@@ -298,8 +298,18 @@
                        'circle-stroke-color': '#111827', 'circle-stroke-width': 0.7 };
   // ---- click on the map: risk class / recent alert of the pixel (read from the PMTiles PNG at that point) ----
   const PM27 = { risk: new pmtiles.PMTiles(DATA + 'risk_2027.pmtiles'), alert: new pmtiles.PMTiles(DATA + 'alerted_2027.pmtiles') };
-  const RISK_RGB = { '127,29,29': 'Top 1 % of standing forest', '220,38,38': 'Riskiest 1–5 % of standing forest',
-                     '252,165,165': 'Riskiest 5–10 % of standing forest' };
+  // class colours of Claude_227's palette; matched to the nearest colour, because decoding semi-transparent PNG
+  // pixels can shift the RGB values by a few units (the 5-10 % class has alpha 200)
+  const RISK_CLASSES = [[[127, 29, 29], 'Top 1 % of standing forest'], [[220, 38, 38], 'Riskiest 1–5 % of standing forest'],
+                        [[252, 165, 165], 'Riskiest 5–10 % of standing forest']];
+  const riskClass = rgb => {
+    let best = null, bd = 1e9;
+    for (const [c, label] of RISK_CLASSES) {
+      const d = Math.abs(c[0] - rgb[0]) + Math.abs(c[1] - rgb[1]) + Math.abs(c[2] - rgb[2]);
+      if (d < bd) { bd = d; best = label; }
+    }
+    return bd <= 30 ? best : null;
+  };
   let META27 = null;
   fetch(DATA + 'risk_2027_meta.json').then(r => r.ok ? r.json() : null).then(m => { META27 = m; }).catch(() => {});
   async function tilePixel(src, lngLat, z) {
@@ -307,12 +317,13 @@
     const fy = (1 - Math.asinh(Math.tan(lngLat.lat * Math.PI / 180)) / Math.PI) / 2 * n;
     const r = await src.getZxy(z, Math.floor(fx), Math.floor(fy));
     if (!r || !r.data) return null;
-    const bmp = await createImageBitmap(new Blob([r.data], { type: 'image/png' }));
+    const bmp = await createImageBitmap(new Blob([r.data], { type: 'image/png' }),
+                                        { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d');
     cx.drawImage(bmp, 0, 0);
     const d = cx.getImageData(Math.min(bmp.width - 1, Math.floor((fx % 1) * bmp.width)),
                               Math.min(bmp.height - 1, Math.floor((fy % 1) * bmp.height)), 1, 1).data;
-    return d[3] === 0 ? null : `${d[0]},${d[1]},${d[2]}`;
+    return d[3] === 0 ? null : [d[0], d[1], d[2]];
   }
   async function pixelInfo(lngLat) {
     const on = id => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none';
@@ -331,7 +342,7 @@
     let html;
     if (al) html = `<strong>Recent deforestation alert</strong><br>GLAD-L or RADD alert since ${since}; not ranked ` +
                    `again (clearing may already be under way)`;
-    else if (rk && RISK_RGB[rk]) html = `<strong>${RISK_RGB[rk]}</strong><br>predicted risk of primary-forest ` +
+    else if (rk && riskClass(rk)) html = `<strong>${riskClass(rk)}</strong><br>predicted risk of primary-forest ` +
                                         `clearing in ${m ? m.year : 2027}`;
     else html = `Not among the riskiest 10 % of standing forest${zm < 12 ? ' here' : ''}, or not forest`;
     if (m) html += `<br><span class="ci">${m.preliminary ? 'Preliminary forecast' : 'Forecast'}, data as of ` +
